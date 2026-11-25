@@ -14,4 +14,7 @@
     <string name="no_messages">No messages...</string>
     <string name="please_grant_all_permissions">Please, grant all permissions</string>
     <string name="start_discoverable">Start discoverable</string>
+    <string name="tap_on_the_add_button_to_new_chat">Tap on the add button to new chat</string>
+    <string name="please_provide_permissions">Please, provide permissions</string>
+    <string name="go_to_settings">Go to settings</string>
 </resources>

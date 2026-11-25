@@ -1,17 +1,20 @@
 package ru.j1zwelt.meshgram
 
+import android.Manifest
 import android.bluetooth.BluetoothAdapter
 import android.content.Intent
 import android.content.SharedPreferences
+import android.net.Uri
+import android.os.Build
 import android.os.Bundle
+import android.provider.Settings
 import android.widget.ImageView
+import android.widget.Toast
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.BackHandler
-import androidx.activity.compose.ManagedActivityResultLauncher
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
-import androidx.activity.result.ActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.SizeTransform
@@ -47,7 +50,6 @@ import androidx.compose.material.icons.automirrored.filled.Send
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material.icons.filled.Person
-import androidx.compose.material.icons.filled.Search
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
@@ -59,6 +61,11 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Snackbar
+import androidx.compose.material3.SnackbarDuration
+import androidx.compose.material3.SnackbarHost
+import androidx.compose.material3.SnackbarHostState
+import androidx.compose.material3.SnackbarResult
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.adaptive.navigationsuite.NavigationSuiteScaffold
@@ -69,6 +76,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshots.SnapshotStateList
@@ -84,6 +92,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
 import androidx.core.content.edit
 import com.google.gson.Gson
+import kotlinx.coroutines.launch
 import ru.j1zwelt.meshgram.mesh.MeshManager
 import ru.j1zwelt.meshgram.model.Chat
 import ru.j1zwelt.meshgram.model.Chat.Companion.toChatsList
@@ -120,9 +129,7 @@ class MainActivity : ComponentActivity() {
                 }
 
                 if (userInfo != null) MeshgramApp(sharedPref, chatsList)
-                else Register(sharedPref) {
-                    userInfo = it
-                }
+                else Register(sharedPref) { userInfo = it }
             }
         }
     }
@@ -135,32 +142,65 @@ class MainActivity : ComponentActivity() {
     }
 }
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun MeshgramApp(sharedPref: SharedPreferences, chatsList: SnapshotStateList<Chat>) {
     var currentDestination by rememberSaveable { mutableStateOf(AppDestinations.CHATS) }
-    val context = LocalContext.current
-    val mesh = remember { MeshManager(context) }
-
     var currentChat by remember { mutableStateOf<Chat?>(null) }
+    var isMeshStarted by remember { mutableStateOf(false) }
 
+    val snackbarState = remember { SnackbarHostState() }
+    val scope = rememberCoroutineScope()
+
+    val context = LocalContext.current
     val enableLauncher = rememberLauncherForActivityResult(
         ActivityResultContracts.StartActivityForResult()
-    ) {}
+    ) { }
 
-    LaunchedEffect(Unit) {
-        enableLauncher.requestDiscoverable()
-        mesh.startServer(chatsList, sharedPref) {
+    val mesh = remember {
+        MeshManager(context) {
             val enableIntent = Intent(BluetoothAdapter.ACTION_REQUEST_ENABLE)
             enableLauncher.launch(enableIntent)
         }
-        mesh.findDevices(onTurnBluetooth = {
-            val enableIntent = Intent(BluetoothAdapter.ACTION_REQUEST_ENABLE)
-            enableLauncher.launch(enableIntent)
-        }, onTurnLocation = {
-            val enableIntent = Intent(android.provider.Settings.ACTION_LOCATION_SOURCE_SETTINGS)
-            enableLauncher.launch(enableIntent)
-        })
+    }
+
+    val message = stringResource(R.string.please_provide_permissions)
+    val actionLabel = stringResource(R.string.go_to_settings)
+
+    val permissionsLauncher = rememberLauncherForActivityResult(
+        ActivityResultContracts.RequestMultiplePermissions()
+    ) { permissions ->
+        if (permissions.values.all { it }) {
+            if (!isMeshStarted) {
+                mesh.startScan()
+                mesh.startAdvertising()
+                isMeshStarted = true
+            }
+        } else {
+            scope.launch {
+                val snackbar = snackbarState.showSnackbar(
+                    message,
+                    actionLabel
+                )
+
+                if (snackbar == SnackbarResult.ActionPerformed) {
+                    val intent = Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS).apply {
+                        data = Uri.fromParts("package", context.packageName, null)
+                        addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                    }
+                    context.startActivity(intent)
+                }
+            }
+        }
+    }
+
+    LaunchedEffect(Unit) {
+        val requiredPermissions = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) arrayOf(
+            Manifest.permission.BLUETOOTH_SCAN,
+            Manifest.permission.BLUETOOTH_CONNECT,
+            Manifest.permission.BLUETOOTH_ADVERTISE
+        )
+        else arrayOf(Manifest.permission.ACCESS_FINE_LOCATION)
+        permissionsLauncher.launch(requiredPermissions)
     }
 
     NavigationSuiteScaffold(
@@ -179,7 +219,20 @@ fun MeshgramApp(sharedPref: SharedPreferences, chatsList: SnapshotStateList<Chat
         }) {
         when (currentDestination) {
             AppDestinations.CHATS -> {
-                Chats(chatsList) { currentChat = it }
+                Scaffold(
+                    snackbarHost = {
+                        SnackbarHost(snackbarState)
+                    }
+                ) { innerPadding ->
+                    Box(
+                        Modifier
+                            .fillMaxSize()
+                            .padding(innerPadding),
+                        Alignment.Center
+                    ) {
+                        Chats(chatsList) { currentChat = it }
+                    }
+                }
             }
 
             AppDestinations.PROFILE -> {
@@ -200,8 +253,7 @@ fun MeshgramApp(sharedPref: SharedPreferences, chatsList: SnapshotStateList<Chat
             } else {
                 fadeIn(tween(100)).togetherWith(
                     fadeOut(tween(300)) + slideOutHorizontally(tween(300)) { it })
-            }.using(
-                SizeTransform(false) { _, _ -> SnapSpec() })
+            }.using(SizeTransform(false) { _, _ -> SnapSpec() })
         },
     ) {
         if (it != null) {
@@ -222,17 +274,14 @@ enum class AppDestinations(
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun Chats(chats: SnapshotStateList<Chat>, onChatClick: (chat: Chat) -> Unit) {
-    val enableLauncher = rememberLauncherForActivityResult(
-        ActivityResultContracts.StartActivityForResult()
-    ) {}
     var showAddChatDialog by remember { mutableStateOf(false) }
 
     Scaffold(topBar = {
         TopAppBar({ Text(stringResource(R.string.app_name)) }, actions = {
             IconButton(onClick = {
-                enableLauncher.requestDiscoverable()
+                // TODO: Менюшка
             }) {
-                Icon(Icons.Default.Search, stringResource(R.string.start_discoverable))
+                Icon(Icons.Default.MoreVert, stringResource(R.string.start_discoverable))
             }
         })
     }, floatingActionButton = {
@@ -247,6 +296,14 @@ fun Chats(chats: SnapshotStateList<Chat>, onChatClick: (chat: Chat) -> Unit) {
                 ChatItem(it) {
                     onChatClick(it)
                 }
+            }
+
+            item {
+                Text(
+                    stringResource(R.string.tap_on_the_add_button_to_new_chat),
+                    Modifier.padding(16.dp),
+                    style = MaterialTheme.typography.bodySmall
+                )
             }
         }
     }
@@ -334,7 +391,7 @@ fun AddChat(chats: SnapshotStateList<Chat>, onDismiss: () -> Unit) {
             )
 
             OutlinedTextField(
-                value = userName,
+                userName,
                 onValueChange = { userName = it },
                 label = { Text(stringResource(R.string.username)) },
                 leadingIcon = {
@@ -490,14 +547,14 @@ fun Chat(mesh: MeshManager, sharedPref: SharedPreferences, chat: Chat, onDismiss
                     {
                         val profile = sharedPref.getString("my_profile", "").toUser()
                         val message = Message(textMessage, true, profile, chat.user.userName)
-                        mesh.sendMessage(message)
+                        // TODO: Отправка
                         chat.messages.add(message)
                         textMessage = ""
                     },
                     Modifier
                         .background(MaterialTheme.colorScheme.primary, CircleShape)
                         .size(52.dp),
-                    enabled = !textMessage.isEmpty()
+                    enabled = textMessage.isNotEmpty()
                 ) {
                     Icon(
                         Icons.AutoMirrored.Filled.Send,
@@ -628,11 +685,4 @@ fun UserImage(userName: String, size: Dp) {
             color = MaterialTheme.colorScheme.onPrimaryContainer
         )
     }
-}
-
-fun ManagedActivityResultLauncher<Intent, ActivityResult>.requestDiscoverable() {
-    val discoverableIntent = Intent(BluetoothAdapter.ACTION_REQUEST_DISCOVERABLE).apply {
-        putExtra(BluetoothAdapter.EXTRA_DISCOVERABLE_DURATION, 0)
-    }
-    this.launch(discoverableIntent)
 }
