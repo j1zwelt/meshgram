@@ -60,7 +60,7 @@ class MeshManager(
 
             val device = result.device ?: return
             if (devices.putIfAbsent(device.address, device) == null) {
-                Log.i("MeshManager", "Новый девайс: ${device.address}")
+                Log.i("MeshManager", "onScanResult(${device.address})")
             }
         }
 

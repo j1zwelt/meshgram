@@ -33,6 +33,8 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.imePadding
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -60,14 +62,12 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
-import androidx.compose.material3.SheetValue
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.SnackbarResult
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.adaptive.navigationsuite.NavigationSuiteScaffold
-import androidx.compose.material3.rememberBottomSheetState
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -84,10 +84,12 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.PlatformTextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.compose.ui.viewinterop.AndroidView
 import androidx.core.content.edit
 import com.google.gson.Gson
@@ -480,31 +482,39 @@ fun Chat(mesh: MeshManager, sharedPref: SharedPreferences, chat: Chat, onDismiss
         if (chat.messages.isNotEmpty()) listState.animateScrollToItem(chat.messages.lastIndex)
     }
 
-    Scaffold(topBar = {
-        TopAppBar({ Text(chat.user.name ?: "@${chat.user.userName}") }, actions = {
-            IconButton(onClick = {
-                // TODO: Меню действий
-            }) {
-                Icon(
-                    Icons.Default.MoreVert, stringResource(R.string.more)
-                )
-            }
-        }, navigationIcon = {
-            IconButton(onClick = { onDismiss() }) {
-                Icon(
-                    Icons.AutoMirrored.Filled.ArrowBack, stringResource(R.string.back_to_chats)
-                )
-            }
-        })
-    }) { innerPadding ->
-        Column(Modifier.padding(innerPadding)) {
+    Scaffold(
+        topBar = {
+            TopAppBar({ Text(chat.user.name ?: "@${chat.user.userName}") }, actions = {
+                IconButton(onClick = {
+                    // TODO: Меню действий
+                }) {
+                    Icon(
+                        Icons.Default.MoreVert, stringResource(R.string.more)
+                    )
+                }
+            }, navigationIcon = {
+                IconButton(onClick = { onDismiss() }) {
+                    Icon(
+                        Icons.AutoMirrored.Filled.ArrowBack, stringResource(R.string.back_to_chats)
+                    )
+                }
+            })
+        }
+    ) { innerPadding ->
+        Column(
+            Modifier
+                .padding(top = innerPadding.calculateTopPadding())
+                .navigationBarsPadding()
+                .imePadding()
+        ) {
             Box(Modifier.weight(1f)) {
                 LazyColumn(
                     state = listState,
                     modifier = Modifier.fillMaxSize(),
-                    verticalArrangement = Arrangement.Bottom,
+                    reverseLayout = true,
+                    verticalArrangement = Arrangement.Top
                 ) {
-                    items(chat.messages) {
+                    items(chat.messages.asReversed()) {
                         MessageItem(it)
                     }
                 }
@@ -513,12 +523,17 @@ fun Chat(mesh: MeshManager, sharedPref: SharedPreferences, chat: Chat, onDismiss
             Row(
                 Modifier
                     .fillMaxWidth()
-                    .padding(16.dp),
+                    .padding(top = 16.dp, start = 16.dp, end = 16.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 OutlinedTextField(
                     textMessage,
                     onValueChange = { textMessage = it },
+                    textStyle = MaterialTheme.typography.bodyLarge.copy(
+                        color = MaterialTheme.colorScheme.onSurface,
+                        lineHeight = 20.sp,
+                        platformStyle = PlatformTextStyle(includeFontPadding = false)
+                    ),
                     maxLines = 3,
                     placeholder = { Text(stringResource(R.string.message)) },
                     shape = CircleShape,
@@ -527,16 +542,15 @@ fun Chat(mesh: MeshManager, sharedPref: SharedPreferences, chat: Chat, onDismiss
                         .padding(end = 8.dp)
                 )
 
-                IconButton({
+                IconButton(
+                    {
                         val profile = sharedPref.getString("my_profile", "").toUser()
                         val message = Message(textMessage, true, profile, chat.user.userName)
                         mesh.sendMessage(message)
                         chat.messages.add(message)
                         textMessage = ""
                     },
-                    Modifier
-                        .background(MaterialTheme.colorScheme.primary, CircleShape)
-                        .size(52.dp),
+                    Modifier.background(MaterialTheme.colorScheme.primary, CircleShape),
                     enabled = textMessage.isNotEmpty()
                 ) {
                     Icon(
