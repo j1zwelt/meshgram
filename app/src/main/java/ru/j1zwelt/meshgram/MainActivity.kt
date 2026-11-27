@@ -51,9 +51,14 @@ import androidx.compose.material.icons.automirrored.filled.Send
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material.icons.filled.Person
+import androidx.compose.material.icons.filled.Search
+import androidx.compose.material.icons.filled.Warning
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FloatingActionButton
 import androidx.compose.material3.Icon
@@ -66,6 +71,7 @@ import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.SnackbarResult
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.adaptive.navigationsuite.NavigationSuiteScaffold
 import androidx.compose.material3.rememberModalBottomSheetState
@@ -241,9 +247,13 @@ fun MeshgramApp(sharedPref: SharedPreferences, chatsList: SnapshotStateList<Chat
         },
     ) {
         if (it != null) {
-            Chat(mesh, sharedPref, it) {
+            Chat(mesh, sharedPref, it, {
                 currentChat = null
-            }
+            }, {
+                chatsList.remove(it)
+            }, {
+                it.messages.clear()
+            })
         }
     }
 }
@@ -266,9 +276,9 @@ fun Chats(
     Scaffold(snackbarHost = { SnackbarHost(snackbarState) }, topBar = {
         TopAppBar({ Text(stringResource(R.string.app_name)) }, actions = {
             IconButton(onClick = {
-                // TODO: Менюшка
+                // TODO: Поиск
             }) {
-                Icon(Icons.Default.MoreVert, stringResource(R.string.start_discoverable))
+                Icon(Icons.Default.Search, stringResource(R.string.start_discoverable))
             }
         })
     }, floatingActionButton = {
@@ -472,7 +482,18 @@ fun Profile(sharedPref: SharedPreferences) {
 }
 
 @Composable
-fun Chat(mesh: MeshManager, sharedPref: SharedPreferences, chat: Chat, onDismiss: () -> Unit) {
+fun Chat(
+    mesh: MeshManager,
+    sharedPref: SharedPreferences,
+    chat: Chat,
+    onDismiss: () -> Unit,
+    onDeleteChat: () -> Unit,
+    onDeleteChatHistory: () -> Unit
+) {
+    var expanded by remember { mutableStateOf(false) }
+    var showDeleteHistoryDialog by remember { mutableStateOf(false) }
+    var showDeleteChatDialog by remember { mutableStateOf(false) }
+
     val listState = rememberLazyListState(
         if (chat.messages.isNotEmpty()) chat.messages.lastIndex else 0
     )
@@ -486,11 +507,28 @@ fun Chat(mesh: MeshManager, sharedPref: SharedPreferences, chat: Chat, onDismiss
         topBar = {
             TopAppBar({ Text(chat.user.name ?: "@${chat.user.userName}") }, actions = {
                 IconButton(onClick = {
-                    // TODO: Меню действий
+                    expanded = !expanded
                 }) {
                     Icon(
                         Icons.Default.MoreVert, stringResource(R.string.more)
                     )
+                }
+
+                DropdownMenu(
+                    expanded = expanded, onDismissRequest = { expanded = false }) {
+                    DropdownMenuItem(
+                        text = { Text(stringResource(R.string.clear_chat_history)) },
+                        onClick = {
+                            showDeleteHistoryDialog = true
+                            expanded = false
+                        })
+
+                    DropdownMenuItem(
+                        text = { Text(stringResource(R.string.delete_chat)) },
+                        onClick = {
+                            showDeleteChatDialog = true
+                            expanded = false
+                        })
                 }
             }, navigationIcon = {
                 IconButton(onClick = { onDismiss() }) {
@@ -499,8 +537,7 @@ fun Chat(mesh: MeshManager, sharedPref: SharedPreferences, chat: Chat, onDismiss
                     )
                 }
             })
-        }
-    ) { innerPadding ->
+        }) { innerPadding ->
         Column(
             Modifier
                 .padding(top = innerPadding.calculateTopPadding())
@@ -561,6 +598,51 @@ fun Chat(mesh: MeshManager, sharedPref: SharedPreferences, chat: Chat, onDismiss
                 }
             }
         }
+    }
+
+    if (showDeleteHistoryDialog) {
+        AlertDialog(
+            onDismissRequest = { showDeleteHistoryDialog = false },
+            icon = { Icon(Icons.Default.Warning, contentDescription = "null") },
+            title = { Text(stringResource(R.string.delete_the_chat_history)) },
+            text = { Text(stringResource(R.string.all_chat_history_will_be_deleted)) },
+            confirmButton = {
+                TextButton(
+                    onClick = {
+                        showDeleteHistoryDialog = false
+                        onDeleteChatHistory()
+                    }) {
+                    Text(stringResource(R.string.delete), color = MaterialTheme.colorScheme.error)
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { showDeleteHistoryDialog = false }) {
+                    Text(stringResource(R.string.cancel))
+                }
+            })
+    }
+
+    if (showDeleteChatDialog) {
+        AlertDialog(
+            onDismissRequest = { showDeleteChatDialog = false },
+            icon = { Icon(Icons.Default.Warning, contentDescription = "null") },
+            title = { Text(stringResource(R.string.delete_this_chat)) },
+            text = { Text(stringResource(R.string.all_chat_history_will_be_deleted)) },
+            confirmButton = {
+                TextButton(
+                    onClick = {
+                        showDeleteChatDialog = false
+                        onDeleteChat()
+                        onDismiss()
+                    }) {
+                    Text(stringResource(R.string.delete), color = MaterialTheme.colorScheme.error)
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { showDeleteChatDialog = false }) {
+                    Text(stringResource(R.string.cancel))
+                }
+            })
     }
 
     BackHandler {

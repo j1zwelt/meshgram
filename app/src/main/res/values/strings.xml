@@ -11,10 +11,17 @@
     <string name="save_changes">Save changes</string>
     <string name="enter_your_details_to_start_chatting">Enter your details to start chatting</string>
     <string name="create_new_chat">Create new chat</string>
-    <string name="no_messages">No messages...</string>
+    <string name="no_messages">No messages…</string>
     <string name="please_grant_all_permissions">Please, grant all permissions</string>
     <string name="start_discoverable">Start discoverable</string>
     <string name="tap_on_the_add_button_to_new_chat">Tap on the add button to new chat</string>
     <string name="please_provide_permissions">Please, provide permissions</string>
     <string name="go_to_settings">Go to settings</string>
+    <string name="clear_chat_history">Clear chat history</string>
+    <string name="delete_chat">Delete chat</string>
+    <string name="all_chat_history_will_be_deleted">All chat history will be deleted</string>
+    <string name="delete_the_chat_history">Delete the chat history?</string>
+    <string name="cancel">Cancel</string>
+    <string name="delete">Delete</string>
+    <string name="delete_this_chat">Delete this chat?</string>
 </resources>
