@@ -1,6 +1,7 @@
 package ru.j1zwelt.meshgram.mesh
 
 import android.Manifest
+import android.annotation.SuppressLint
 import android.bluetooth.BluetoothDevice
 import android.bluetooth.BluetoothGatt
 import android.bluetooth.BluetoothGattCharacteristic
@@ -24,24 +25,26 @@ import android.os.Build
 import android.os.ParcelUuid
 import android.util.Log
 import androidx.core.app.ActivityCompat
-import ru.j1zwelt.meshgram.model.Chat
 import ru.j1zwelt.meshgram.model.Message
 import java.util.UUID
 import java.util.concurrent.ConcurrentHashMap
 
 class MeshManager(private val context: Context, val onTurnBluetooth: () -> Unit) {
-    var chat: Chat? = null
-
     private val meshUuid = UUID.fromString("00001101-0000-1000-8000-00805F9B34FB")
     private val bluetoothManager =
         context.getSystemService(Context.BLUETOOTH_SERVICE) as BluetoothManager
     private val bluetoothAdapter = bluetoothManager.adapter
 
     private var bleScanner: BluetoothLeScanner? = null
-    private val discoveredDevices = ConcurrentHashMap<String, BluetoothDevice>()
+    private val devices = ConcurrentHashMap<String, BluetoothDevice>()
     private val scanCallback = object : ScanCallback() {
         override fun onScanResult(callbackType: Int, result: ScanResult) {
-            Log.i("MeshManager", "onScanResult($callbackType, ${result.device.address})")
+            if (result.scanRecord?.serviceUuids?.any { it.uuid == meshUuid } != true) return
+
+            val device = result.device ?: return
+            if (devices.putIfAbsent(device.address, device) == null) {
+                Log.i("MeshManager", "Новый девайс: ${device.address}")
+            }
         }
 
         override fun onScanFailed(errorCode: Int) {
@@ -54,15 +57,11 @@ class MeshManager(private val context: Context, val onTurnBluetooth: () -> Unit)
         override fun onAdvertisingSetStarted(
             advertisingSet: AdvertisingSet?, txPower: Int, status: Int
         ) {
-            if (status == ADVERTISE_SUCCESS) {
-                Log.i("MeshManager", "AdvertisingSet успешно запущен! txPower=$txPower")
-            } else {
-                Log.e("MeshManager", "Ошибка запуска AdvertisingSet: status=$status")
-            }
+            Log.i("MeshManager", "onAdvertisingSetStarted($status)")
         }
 
         override fun onAdvertisingSetStopped(advertisingSet: AdvertisingSet?) {
-            Log.i("MeshManager", "AdvertisingSet остановлен")
+            Log.i("MeshManager", "onAdvertisingSetStopped()")
         }
     }
 
@@ -84,12 +83,13 @@ class MeshManager(private val context: Context, val onTurnBluetooth: () -> Unit)
 
             value?.let { bytes ->
                 val rawJson = String(bytes, Charsets.UTF_8)
-                Log.i("MeshManager", "onCharacteristicWriteRequest($rawJson)$rawJson")
+                Log.i("MeshManager", "onCharacteristicWriteRequest($rawJson)")
                 // TODO: отправить дальше
             }
         }
     }
 
+    @SuppressLint("HardwareIds")
     fun startScan() {
         if (!hasScanPermission()) {
             Log.e("MeshManager", "startScan: Нет разрешения на сканирование")
@@ -108,7 +108,7 @@ class MeshManager(private val context: Context, val onTurnBluetooth: () -> Unit)
         val settings = ScanSettings.Builder().setScanMode(ScanSettings.SCAN_MODE_LOW_LATENCY)
             .setCallbackType(ScanSettings.CALLBACK_TYPE_FIRST_MATCH).build()
 
-        discoveredDevices.clear()
+        devices.clear()
         bleScanner?.startScan(listOf(filter), settings, scanCallback)
     }
 
@@ -188,7 +188,8 @@ class MeshManager(private val context: Context, val onTurnBluetooth: () -> Unit)
     }
 
     fun sendMessage(message: Message) {
-        chat?.let { chat ->
+        val bytes = message.toString().toByteArray(Charsets.UTF_8)
+        devices.values.forEach { device ->
 
         }
     }
@@ -207,4 +208,6 @@ class MeshManager(private val context: Context, val onTurnBluetooth: () -> Unit)
             context, Manifest.permission.BLUETOOTH_ADVERTISE
         ) == PackageManager.PERMISSION_GRANTED
     }
+
+
 }

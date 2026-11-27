@@ -60,12 +60,14 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.SheetValue
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.SnackbarResult
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.adaptive.navigationsuite.NavigationSuiteScaffold
+import androidx.compose.material3.rememberBottomSheetState
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -251,7 +253,6 @@ enum class AppDestinations(
     CHATS("Chats", Icons.AutoMirrored.Filled.Chat), PROFILE("Profile", Icons.Default.Person)
 }
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun Chats(
     chats: SnapshotStateList<Chat>,
@@ -468,7 +469,6 @@ fun Profile(sharedPref: SharedPreferences) {
     }
 }
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun Chat(mesh: MeshManager, sharedPref: SharedPreferences, chat: Chat, onDismiss: () -> Unit) {
     val listState = rememberLazyListState(
@@ -527,8 +527,7 @@ fun Chat(mesh: MeshManager, sharedPref: SharedPreferences, chat: Chat, onDismiss
                         .padding(end = 8.dp)
                 )
 
-                IconButton(
-                    {
+                IconButton({
                         val profile = sharedPref.getString("my_profile", "").toUser()
                         val message = Message(textMessage, true, profile, chat.user.userName)
                         mesh.sendMessage(message)
