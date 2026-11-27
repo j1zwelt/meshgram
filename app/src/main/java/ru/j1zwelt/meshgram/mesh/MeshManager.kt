@@ -2,10 +2,16 @@ package ru.j1zwelt.meshgram.mesh
 
 import android.Manifest
 import android.bluetooth.BluetoothDevice
+import android.bluetooth.BluetoothGatt
+import android.bluetooth.BluetoothGattCharacteristic
+import android.bluetooth.BluetoothGattServer
+import android.bluetooth.BluetoothGattServerCallback
+import android.bluetooth.BluetoothGattService
 import android.bluetooth.BluetoothManager
-import android.bluetooth.le.AdvertiseCallback
 import android.bluetooth.le.AdvertiseData
-import android.bluetooth.le.AdvertiseSettings
+import android.bluetooth.le.AdvertisingSet
+import android.bluetooth.le.AdvertisingSetCallback
+import android.bluetooth.le.AdvertisingSetParameters
 import android.bluetooth.le.BluetoothLeAdvertiser
 import android.bluetooth.le.BluetoothLeScanner
 import android.bluetooth.le.ScanCallback
@@ -18,11 +24,15 @@ import android.os.Build
 import android.os.ParcelUuid
 import android.util.Log
 import androidx.core.app.ActivityCompat
+import ru.j1zwelt.meshgram.model.Chat
+import ru.j1zwelt.meshgram.model.Message
 import java.util.UUID
 import java.util.concurrent.ConcurrentHashMap
 
 class MeshManager(private val context: Context, val onTurnBluetooth: () -> Unit) {
-    private val serviceUuid = UUID.fromString("00001101-0000-1000-8000-00805F9B34FB")
+    var chat: Chat? = null
+
+    private val meshUuid = UUID.fromString("00001101-0000-1000-8000-00805F9B34FB")
     private val bluetoothManager =
         context.getSystemService(Context.BLUETOOTH_SERVICE) as BluetoothManager
     private val bluetoothAdapter = bluetoothManager.adapter
@@ -31,7 +41,7 @@ class MeshManager(private val context: Context, val onTurnBluetooth: () -> Unit)
     private val discoveredDevices = ConcurrentHashMap<String, BluetoothDevice>()
     private val scanCallback = object : ScanCallback() {
         override fun onScanResult(callbackType: Int, result: ScanResult) {
-            Log.d("MeshManager", "onScanResult($callbackType, $result)")
+            Log.i("MeshManager", "onScanResult($callbackType, ${result.device.address})")
         }
 
         override fun onScanFailed(errorCode: Int) {
@@ -40,13 +50,43 @@ class MeshManager(private val context: Context, val onTurnBluetooth: () -> Unit)
     }
 
     private var bleAdvertiser: BluetoothLeAdvertiser? = null
-    private val advertiseCallback = object : AdvertiseCallback() {
-        override fun onStartSuccess(settingsInEffect: AdvertiseSettings?) {
-            Log.d("MeshManager", "onStartSuccess($settingsInEffect.)")
+    private val advertiseCallback = object : AdvertisingSetCallback() {
+        override fun onAdvertisingSetStarted(
+            advertisingSet: AdvertisingSet?, txPower: Int, status: Int
+        ) {
+            if (status == ADVERTISE_SUCCESS) {
+                Log.i("MeshManager", "AdvertisingSet успешно запущен! txPower=$txPower")
+            } else {
+                Log.e("MeshManager", "Ошибка запуска AdvertisingSet: status=$status")
+            }
         }
 
-        override fun onStartFailure(errorCode: Int) {
-            Log.e("MeshManager", "onStartFailure($errorCode)")
+        override fun onAdvertisingSetStopped(advertisingSet: AdvertisingSet?) {
+            Log.i("MeshManager", "AdvertisingSet остановлен")
+        }
+    }
+
+    private var gattServer: BluetoothGattServer? = null
+    private val gattServerCallback = object : BluetoothGattServerCallback() {
+        override fun onCharacteristicWriteRequest(
+            device: BluetoothDevice,
+            requestId: Int,
+            characteristic: BluetoothGattCharacteristic,
+            preparedWrite: Boolean,
+            responseNeeded: Boolean,
+            offset: Int,
+            value: ByteArray?
+        ) {
+            if (responseNeeded && ActivityCompat.checkSelfPermission(
+                    context, Manifest.permission.BLUETOOTH_CONNECT
+                ) == PackageManager.PERMISSION_GRANTED
+            ) gattServer?.sendResponse(device, requestId, BluetoothGatt.GATT_SUCCESS, offset, value)
+
+            value?.let { bytes ->
+                val rawJson = String(bytes, Charsets.UTF_8)
+                Log.i("MeshManager", "onCharacteristicWriteRequest($rawJson)$rawJson")
+                // TODO: отправить дальше
+            }
         }
     }
 
@@ -64,13 +104,22 @@ class MeshManager(private val context: Context, val onTurnBluetooth: () -> Unit)
         bleScanner = bluetoothAdapter.bluetoothLeScanner
         if (bleScanner == null) return
 
-        val filter = ScanFilter.Builder().setServiceUuid(ParcelUuid(serviceUuid)).build()
-        val settings =
-            ScanSettings.Builder().setScanMode(ScanSettings.SCAN_MODE_LOW_LATENCY).build()
+        val filter = ScanFilter.Builder().setServiceUuid(ParcelUuid(meshUuid)).build()
+        val settings = ScanSettings.Builder().setScanMode(ScanSettings.SCAN_MODE_LOW_LATENCY)
+            .setCallbackType(ScanSettings.CALLBACK_TYPE_FIRST_MATCH).build()
 
         discoveredDevices.clear()
         bleScanner?.startScan(listOf(filter), settings, scanCallback)
-        Log.i("MeshManager", "startScan(): BLE-Scan запущен")
+    }
+
+    fun stopScan() {
+        if (ActivityCompat.checkSelfPermission(
+                context, Manifest.permission.BLUETOOTH_SCAN
+            ) != PackageManager.PERMISSION_GRANTED
+        ) return
+
+        bleScanner?.stopScan(scanCallback)
+        bleScanner = null
     }
 
     fun startAdvertising() {
@@ -82,30 +131,21 @@ class MeshManager(private val context: Context, val onTurnBluetooth: () -> Unit)
         if (!bluetoothAdapter.isEnabled) {
             Log.e("MeshManager", "startAdvertising(): Bluetooth выключен")
             onTurnBluetooth()
+            return
         }
 
         bleAdvertiser = bluetoothAdapter.bluetoothLeAdvertiser
         if (bleAdvertiser == null) return
 
-        val settings = AdvertiseSettings.Builder()
-            .setAdvertiseMode(AdvertiseSettings.ADVERTISE_MODE_LOW_LATENCY).setConnectable(true)
-            .setTimeout(0).build()
+        val parameters = AdvertisingSetParameters.Builder().setLegacyMode(true).setConnectable(true)
+            .setScannable(true).setInterval(AdvertisingSetParameters.INTERVAL_LOW)
+            .setTxPowerLevel(AdvertisingSetParameters.TX_POWER_HIGH).build()
 
-        val data = AdvertiseData.Builder().setIncludeDeviceName(false)
-            .addServiceUuid(ParcelUuid(serviceUuid)).build()
+        val data =
+            AdvertiseData.Builder().setIncludeDeviceName(false).addServiceUuid(ParcelUuid(meshUuid))
+                .build()
 
-        bleAdvertiser?.startAdvertising(settings, data, advertiseCallback)
-        Log.i("MeshManager", "startScan(): BLE-Advertising запущен")
-    }
-
-    fun stopScan() {
-        if (ActivityCompat.checkSelfPermission(
-                context, Manifest.permission.BLUETOOTH_SCAN
-            ) != PackageManager.PERMISSION_GRANTED
-        ) return
-
-        bleScanner?.stopScan(scanCallback)
-        Log.w("MeshManager", "stopScan()")
+        bleAdvertiser?.startAdvertisingSet(parameters, data, null, null, null, advertiseCallback)
     }
 
     fun stopAdvertising() {
@@ -114,8 +154,43 @@ class MeshManager(private val context: Context, val onTurnBluetooth: () -> Unit)
             ) != PackageManager.PERMISSION_GRANTED
         ) return
 
-        bleAdvertiser?.stopAdvertising(advertiseCallback)
-        Log.w("MeshManager", "stopAdvertising()")
+        bleAdvertiser?.stopAdvertisingSet(advertiseCallback)
+        bleAdvertiser = null
+    }
+
+    fun startGattServer() {
+        if (ActivityCompat.checkSelfPermission(
+                context, Manifest.permission.BLUETOOTH_CONNECT
+            ) == PackageManager.PERMISSION_GRANTED
+        ) return
+
+        gattServer = bluetoothManager.openGattServer(context, gattServerCallback)
+
+        val service = BluetoothGattService(meshUuid, BluetoothGattService.SERVICE_TYPE_PRIMARY)
+        val characteristic = BluetoothGattCharacteristic(
+            meshUuid,
+            BluetoothGattCharacteristic.PROPERTY_WRITE or BluetoothGattCharacteristic.PROPERTY_WRITE_NO_RESPONSE,
+            BluetoothGattCharacteristic.PERMISSION_WRITE
+        )
+
+        service.addCharacteristic(characteristic)
+        gattServer?.addService(service)
+    }
+
+    fun clearGattServers() {
+        if (ActivityCompat.checkSelfPermission(
+                context, Manifest.permission.BLUETOOTH_CONNECT
+            ) != PackageManager.PERMISSION_GRANTED
+        ) return
+
+        gattServer?.clearServices()
+        gattServer = null
+    }
+
+    fun sendMessage(message: Message) {
+        chat?.let { chat ->
+
+        }
     }
 
     private fun hasScanPermission(): Boolean {

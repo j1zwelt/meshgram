@@ -9,7 +9,6 @@ import android.os.Build
 import android.os.Bundle
 import android.provider.Settings
 import android.widget.ImageView
-import android.widget.Toast
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -61,8 +60,6 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
-import androidx.compose.material3.Snackbar
-import androidx.compose.material3.SnackbarDuration
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.SnackbarResult
@@ -146,7 +143,6 @@ class MainActivity : ComponentActivity() {
 fun MeshgramApp(sharedPref: SharedPreferences, chatsList: SnapshotStateList<Chat>) {
     var currentDestination by rememberSaveable { mutableStateOf(AppDestinations.CHATS) }
     var currentChat by remember { mutableStateOf<Chat?>(null) }
-    var isMeshStarted by remember { mutableStateOf(false) }
 
     val snackbarState = remember { SnackbarHostState() }
     val scope = rememberCoroutineScope()
@@ -170,16 +166,13 @@ fun MeshgramApp(sharedPref: SharedPreferences, chatsList: SnapshotStateList<Chat
         ActivityResultContracts.RequestMultiplePermissions()
     ) { permissions ->
         if (permissions.values.all { it }) {
-            if (!isMeshStarted) {
-                mesh.startScan()
-                mesh.startAdvertising()
-                isMeshStarted = true
-            }
+            mesh.startScan()
+            mesh.startAdvertising()
+            mesh.startGattServer()
         } else {
             scope.launch {
                 val snackbar = snackbarState.showSnackbar(
-                    message,
-                    actionLabel
+                    message, actionLabel
                 )
 
                 if (snackbar == SnackbarResult.ActionPerformed) {
@@ -219,20 +212,7 @@ fun MeshgramApp(sharedPref: SharedPreferences, chatsList: SnapshotStateList<Chat
         }) {
         when (currentDestination) {
             AppDestinations.CHATS -> {
-                Scaffold(
-                    snackbarHost = {
-                        SnackbarHost(snackbarState)
-                    }
-                ) { innerPadding ->
-                    Box(
-                        Modifier
-                            .fillMaxSize()
-                            .padding(innerPadding),
-                        Alignment.Center
-                    ) {
-                        Chats(chatsList) { currentChat = it }
-                    }
-                }
+                Chats(chatsList, snackbarState) { currentChat = it }
             }
 
             AppDestinations.PROFILE -> {
@@ -273,10 +253,14 @@ enum class AppDestinations(
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun Chats(chats: SnapshotStateList<Chat>, onChatClick: (chat: Chat) -> Unit) {
+fun Chats(
+    chats: SnapshotStateList<Chat>,
+    snackbarState: SnackbarHostState,
+    onChatClick: (chat: Chat) -> Unit
+) {
     var showAddChatDialog by remember { mutableStateOf(false) }
 
-    Scaffold(topBar = {
+    Scaffold(snackbarHost = { SnackbarHost(snackbarState) }, topBar = {
         TopAppBar({ Text(stringResource(R.string.app_name)) }, actions = {
             IconButton(onClick = {
                 // TODO: Менюшка
@@ -547,7 +531,7 @@ fun Chat(mesh: MeshManager, sharedPref: SharedPreferences, chat: Chat, onDismiss
                     {
                         val profile = sharedPref.getString("my_profile", "").toUser()
                         val message = Message(textMessage, true, profile, chat.user.userName)
-                        // TODO: Отправка
+                        mesh.sendMessage(message)
                         chat.messages.add(message)
                         textMessage = ""
                     },
