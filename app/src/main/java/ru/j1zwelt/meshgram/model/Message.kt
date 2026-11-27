@@ -5,7 +5,8 @@ data class Message(
     val isFromMe: Boolean = false,
     val fromUser: User? = null,
     val toUser: String? = null,
-    val time: Long = System.currentTimeMillis()
+    val time: Long = System.currentTimeMillis(),
+    val excludeUsers: MutableList<String> = mutableListOf()
 ) {
     companion object {
         fun Long.toFormattedTime(): String {

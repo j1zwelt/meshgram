@@ -102,8 +102,8 @@ class MeshManager(
             value?.let { bytes ->
                 val profile = sharedPref.getString("my_profile", null).toUser()
                 val bytes = String(bytes, Charsets.UTF_8)
-                val message = bytes.toMessage()
-                    .copy(isFromMe = false)
+                val message = bytes.toMessage().copy(isFromMe = false)
+
                 Log.i("MeshManager", "onCharacteristicWriteRequest($message)")
                 if (profile.userName == message.toUser) {
                     val sender = message.fromUser ?: return@let
@@ -118,6 +118,10 @@ class MeshManager(
                         )
                     }
                 } else {
+                    profile.userName?.let {
+                        if (!message.excludeUsers.contains(it)) message.excludeUsers.add(it)
+                    }
+
                     sendMessage(message)
                 }
             }
@@ -181,7 +185,8 @@ class MeshManager(
             .setTxPowerLevel(AdvertisingSetParameters.TX_POWER_HIGH).build()
 
         val data =
-            AdvertiseData.Builder().setIncludeDeviceName(false).addServiceUuid(ParcelUuid(meshUuid))
+            AdvertiseData.Builder().setIncludeDeviceName(false)
+                .addServiceUuid(ParcelUuid(meshUuid))
                 .build()
 
         bleAdvertiser?.startAdvertisingSet(parameters, data, null, null, null, advertiseCallback)
@@ -227,10 +232,16 @@ class MeshManager(
     }
 
     fun sendMessage(message: Message) {
+        val userName = sharedPref.getString("my_profile", null)?.toUser()?.userName
+        val targets = devices.filter { userName !in message.excludeUsers }.values
+
         val json = Gson().toJson(message)
         val bytes = json.toByteArray(Charsets.UTF_8)
 
-        devices.values.forEach { device ->
+        Log.i("MeshManager", "Доступные девайсы: $devices")
+        Log.i("MeshManager", "Фильтрованные девайсы: $targets")
+
+        targets.forEach { device ->
             if (ActivityCompat.checkSelfPermission(
                     context, Manifest.permission.BLUETOOTH_CONNECT
                 ) != PackageManager.PERMISSION_GRANTED
