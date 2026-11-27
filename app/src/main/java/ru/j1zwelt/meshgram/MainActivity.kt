@@ -155,7 +155,7 @@ fun MeshgramApp(sharedPref: SharedPreferences, chatsList: SnapshotStateList<Chat
     ) { }
 
     val mesh = remember {
-        MeshManager(context) {
+        MeshManager(context, sharedPref, chatsList) {
             val enableIntent = Intent(BluetoothAdapter.ACTION_REQUEST_ENABLE)
             enableLauncher.launch(enableIntent)
         }

@@ -22,17 +22,29 @@ import android.bluetooth.le.ScanFilter
 import android.bluetooth.le.ScanResult
 import android.bluetooth.le.ScanSettings
 import android.content.Context
+import android.content.SharedPreferences
 import android.content.pm.PackageManager
 import android.os.Build
 import android.os.ParcelUuid
 import android.util.Log
 import androidx.annotation.RequiresPermission
+import androidx.compose.runtime.mutableStateListOf
+import androidx.compose.runtime.snapshots.SnapshotStateList
 import androidx.core.app.ActivityCompat
+import com.google.gson.Gson
+import ru.j1zwelt.meshgram.model.Chat
 import ru.j1zwelt.meshgram.model.Message
+import ru.j1zwelt.meshgram.model.Message.Companion.toMessage
+import ru.j1zwelt.meshgram.model.User.Companion.toUser
 import java.util.UUID
 import java.util.concurrent.ConcurrentHashMap
 
-class MeshManager(private val context: Context, val onTurnBluetooth: () -> Unit) {
+class MeshManager(
+    private val context: Context,
+    private val sharedPref: SharedPreferences,
+    private val chats: SnapshotStateList<Chat>,
+    val onTurnBluetooth: () -> Unit
+) {
     private val meshUuid = UUID.fromString("00001101-0000-1000-8000-00805F9B34FB")
     private val charUuid = UUID.fromString("0000aaaa-0000-1000-8000-00805f9b34fb")
 
@@ -88,9 +100,26 @@ class MeshManager(private val context: Context, val onTurnBluetooth: () -> Unit)
 
             gattServer?.sendResponse(device, requestId, BluetoothGatt.GATT_SUCCESS, offset, value)
             value?.let { bytes ->
-                val rawJson = String(bytes, Charsets.UTF_8)
-                Log.i("MeshManager", "onCharacteristicWriteRequest($rawJson)")
-                // TODO: отправить дальше
+                val profile = sharedPref.getString("my_profile", null).toUser()
+                val bytes = String(bytes, Charsets.UTF_8)
+                val message = bytes.toMessage()
+                    .copy(isFromMe = false)
+                Log.i("MeshManager", "onCharacteristicWriteRequest($message)")
+                if (profile.userName == message.toUser) {
+                    val sender = message.fromUser ?: return@let
+                    val existingChat = chats.find { it.user.userName == sender.userName }
+                    if (existingChat != null) {
+                        existingChat.messages.add(message)
+                    } else {
+                        chats.add(
+                            Chat(
+                                sender, mutableStateListOf(message)
+                            )
+                        )
+                    }
+                } else {
+                    sendMessage(message)
+                }
             }
         }
 
@@ -198,7 +227,9 @@ class MeshManager(private val context: Context, val onTurnBluetooth: () -> Unit)
     }
 
     fun sendMessage(message: Message) {
-        val bytes = message.toString().toByteArray(Charsets.UTF_8)
+        val json = Gson().toJson(message)
+        val bytes = json.toByteArray(Charsets.UTF_8)
+
         devices.values.forEach { device ->
             if (ActivityCompat.checkSelfPermission(
                     context, Manifest.permission.BLUETOOTH_CONNECT
@@ -208,9 +239,7 @@ class MeshManager(private val context: Context, val onTurnBluetooth: () -> Unit)
             val callback = object : BluetoothGattCallback() {
                 @RequiresPermission(Manifest.permission.BLUETOOTH_CONNECT)
                 override fun onConnectionStateChange(
-                    gatt: BluetoothGatt,
-                    status: Int,
-                    newState: Int
+                    gatt: BluetoothGatt, status: Int, newState: Int
                 ) {
                     if (newState == BluetoothProfile.STATE_CONNECTED) {
                         gatt.requestMtu(512)
@@ -240,7 +269,9 @@ class MeshManager(private val context: Context, val onTurnBluetooth: () -> Unit)
                     }
 
                     if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-                        gatt.writeCharacteristic(characteristic, bytes, BluetoothGattCharacteristic.WRITE_TYPE_DEFAULT)
+                        gatt.writeCharacteristic(
+                            characteristic, bytes, BluetoothGattCharacteristic.WRITE_TYPE_DEFAULT
+                        )
                     } else {
                         characteristic.value = bytes
                         gatt.writeCharacteristic(characteristic)
@@ -249,11 +280,9 @@ class MeshManager(private val context: Context, val onTurnBluetooth: () -> Unit)
 
                 @RequiresPermission(Manifest.permission.BLUETOOTH_CONNECT)
                 override fun onCharacteristicWrite(
-                    gatt: BluetoothGatt,
-                    characteristic: BluetoothGattCharacteristic,
-                    status: Int
+                    gatt: BluetoothGatt, characteristic: BluetoothGattCharacteristic, status: Int
                 ) {
-                    Log.i("MeshManager", "Улетело! status=$status")
+                    Log.i("MeshManager", "Сообщение отправлено!")
                     gatt.disconnect()
                 }
             }
