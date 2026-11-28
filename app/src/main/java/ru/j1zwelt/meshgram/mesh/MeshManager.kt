@@ -47,8 +47,7 @@ import java.util.UUID
 import java.util.concurrent.ConcurrentHashMap
 
 class MeshManager(
-    private val context: Context,
-    private val sharedPreferences: SharedPreferences
+    private val context: Context, private val sharedPreferences: SharedPreferences
 ) {
     private val meshUuid = UUID.fromString("00001101-0000-1000-8000-00805F9B34FB")
     private val charUuid = UUID.fromString("0000aaaa-0000-1000-8000-00805f9b34fb")
@@ -115,10 +114,8 @@ class MeshManager(
                     val sender = message.fromUser ?: return@let
                     val existingChat = chats.find { it.user.userName == sender.userName }
                     if (existingChat != null) {
-                        if (existingChat.user.name == null) {
-                            // TODO: перепись имени
-                        }
-
+                        if (existingChat.user.name == null) existingChat.user.name =
+                            message.fromUser.name
                         existingChat.messages.add(message)
                         showNotification(message)
                     } else {
@@ -352,8 +349,7 @@ class MeshManager(
 
     fun showNotification(message: Message) {
         if (ActivityCompat.checkSelfPermission(
-                context,
-                Manifest.permission.POST_NOTIFICATIONS
+                context, Manifest.permission.POST_NOTIFICATIONS
             ) != PackageManager.PERMISSION_GRANTED
         ) return
 
@@ -368,15 +364,12 @@ class MeshManager(
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
         )
 
-        val notification = NotificationCompat.Builder(context, CHANNEL_ID)
-            .setSmallIcon(R.drawable.ic_logo)
-            .setContentTitle(message.fromUser?.name ?: message.fromUser?.userName)
-            .setContentText(message.text)
-            .setPriority(NotificationCompat.PRIORITY_HIGH)
-            .setCategory(NotificationCompat.CATEGORY_MESSAGE)
-            .setContentIntent(pendingIntent)
-            .setAutoCancel(true)
-            .build()
+        val notification =
+            NotificationCompat.Builder(context, CHANNEL_ID).setSmallIcon(R.drawable.ic_logo)
+                .setContentTitle(message.fromUser?.name ?: message.fromUser?.userName)
+                .setContentText(message.text).setPriority(NotificationCompat.PRIORITY_HIGH)
+                .setCategory(NotificationCompat.CATEGORY_MESSAGE).setContentIntent(pendingIntent)
+                .setAutoCancel(true).build()
 
         val notificationId = NOTIFICATION_ID + message.hashCode()
         NotificationManagerCompat.from(context).notify(notificationId, notification)
