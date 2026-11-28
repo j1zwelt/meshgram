@@ -1,4 +1,4 @@
-package ru.j1zwelt.meshgram.view.model
+package ru.j1zwelt.meshgram
 
 import android.app.Application
 import ru.j1zwelt.meshgram.mesh.MeshManager

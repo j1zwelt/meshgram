@@ -29,4 +29,6 @@
     <string name="clean_search">Clean search</string>
     <string name="warning">Warning</string>
     <string name="you_re_a_participant_in_a_mesh_network">You\'re a participant in a mesh network</string>
+    <string name="notifications_about_a_new_messages">Notifications about a new messages</string>
+    <string name="inbox_messages">Inbox messages</string>
 </resources>

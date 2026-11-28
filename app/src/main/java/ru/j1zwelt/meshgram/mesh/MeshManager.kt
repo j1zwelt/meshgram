@@ -1,6 +1,9 @@
 package ru.j1zwelt.meshgram.mesh
 
 import android.Manifest
+import android.app.NotificationChannel
+import android.app.NotificationManager
+import android.app.PendingIntent
 import android.bluetooth.BluetoothDevice
 import android.bluetooth.BluetoothGatt
 import android.bluetooth.BluetoothGattCallback
@@ -22,6 +25,7 @@ import android.bluetooth.le.ScanFilter
 import android.bluetooth.le.ScanResult
 import android.bluetooth.le.ScanSettings
 import android.content.Context
+import android.content.Intent
 import android.content.SharedPreferences
 import android.content.pm.PackageManager
 import android.os.Build
@@ -29,12 +33,16 @@ import android.os.ParcelUuid
 import android.util.Log
 import androidx.annotation.RequiresPermission
 import androidx.core.app.ActivityCompat
+import androidx.core.app.NotificationCompat
+import androidx.core.app.NotificationManagerCompat
 import com.google.gson.Gson
-import ru.j1zwelt.meshgram.view.model.Singleton.chats
+import ru.j1zwelt.meshgram.MainActivity
+import ru.j1zwelt.meshgram.R
 import ru.j1zwelt.meshgram.model.Chat
 import ru.j1zwelt.meshgram.model.Message
 import ru.j1zwelt.meshgram.model.Message.Companion.toMessage
 import ru.j1zwelt.meshgram.model.User.Companion.toUser
+import ru.j1zwelt.meshgram.view.model.Singleton.chats
 import java.util.UUID
 import java.util.concurrent.ConcurrentHashMap
 
@@ -112,6 +120,7 @@ class MeshManager(
                         }
 
                         existingChat.messages.add(message)
+                        showNotification(message)
                     } else {
                         chats.add(Chat(sender))
                     }
@@ -129,6 +138,10 @@ class MeshManager(
             super.onServiceAdded(status, service)
             Log.i("MeshManager", "onServiceAdded($status)")
         }
+    }
+
+    init {
+        createNotificationChannel()
     }
 
     fun startScan() {
@@ -318,5 +331,54 @@ class MeshManager(
         return Build.VERSION.SDK_INT < Build.VERSION_CODES.S || ActivityCompat.checkSelfPermission(
             context, Manifest.permission.BLUETOOTH_ADVERTISE
         ) == PackageManager.PERMISSION_GRANTED
+    }
+
+    private fun createNotificationChannel() {
+        val channel = NotificationChannel(
+            CHANNEL_ID,
+            context.getString(R.string.inbox_messages),
+            NotificationManager.IMPORTANCE_HIGH
+        ).apply {
+            description = context.getString(R.string.notifications_about_a_new_messages)
+        }
+        val manager = context.getSystemService(NotificationManager::class.java)
+        manager.createNotificationChannel(channel)
+    }
+
+    companion object {
+        const val CHANNEL_ID = "MESH_CHANNEL_MESSAGES"
+        const val NOTIFICATION_ID = 1002
+    }
+
+    fun showNotification(message: Message) {
+        if (ActivityCompat.checkSelfPermission(
+                context,
+                Manifest.permission.POST_NOTIFICATIONS
+            ) != PackageManager.PERMISSION_GRANTED
+        ) return
+
+        val intent = Intent(context, MainActivity::class.java).apply {
+            flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP
+            putExtra("from_user_name", message.fromUser?.userName)
+        }
+        val pendingIntent = PendingIntent.getActivity(
+            context,
+            NOTIFICATION_ID,
+            intent,
+            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+        )
+
+        val notification = NotificationCompat.Builder(context, CHANNEL_ID)
+            .setSmallIcon(R.drawable.ic_logo)
+            .setContentTitle(message.fromUser?.name ?: message.fromUser?.userName)
+            .setContentText(message.text)
+            .setPriority(NotificationCompat.PRIORITY_HIGH)
+            .setCategory(NotificationCompat.CATEGORY_MESSAGE)
+            .setContentIntent(pendingIntent)
+            .setAutoCancel(true)
+            .build()
+
+        val notificationId = NOTIFICATION_ID + message.hashCode()
+        NotificationManagerCompat.from(context).notify(notificationId, notification)
     }
 }

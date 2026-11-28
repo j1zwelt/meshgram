@@ -6,7 +6,7 @@ import android.content.Intent
 import android.os.IBinder
 import android.util.Log
 import androidx.core.app.NotificationCompat
-import ru.j1zwelt.meshgram.view.model.App
+import ru.j1zwelt.meshgram.App
 import ru.j1zwelt.meshgram.R
 
 class MeshService : android.app.Service() {
