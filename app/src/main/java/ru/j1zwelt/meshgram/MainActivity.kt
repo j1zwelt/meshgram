@@ -1,7 +1,7 @@
 package ru.j1zwelt.meshgram
 
 import android.Manifest
-import android.bluetooth.BluetoothAdapter
+import android.content.Context
 import android.content.Intent
 import android.content.SharedPreferences
 import android.net.Uri
@@ -9,12 +9,12 @@ import android.os.Build
 import android.os.Bundle
 import android.provider.Settings
 import android.widget.ImageView
-import androidx.activity.ComponentActivity
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.activity.viewModels
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.SizeTransform
 import androidx.compose.animation.core.SnapSpec
@@ -101,10 +101,11 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.viewinterop.AndroidView
+import androidx.core.content.ContextCompat
 import androidx.core.content.edit
 import com.google.gson.Gson
 import kotlinx.coroutines.launch
-import ru.j1zwelt.meshgram.mesh.MeshManager
+import ru.j1zwelt.meshgram.mesh.MeshService
 import ru.j1zwelt.meshgram.model.Chat
 import ru.j1zwelt.meshgram.model.Chat.Companion.toChatsList
 import ru.j1zwelt.meshgram.model.Message
@@ -112,49 +113,51 @@ import ru.j1zwelt.meshgram.model.Message.Companion.toFormattedTime
 import ru.j1zwelt.meshgram.model.User
 import ru.j1zwelt.meshgram.model.User.Companion.toUser
 import ru.j1zwelt.meshgram.ui.theme.MeshgramTheme
+import ru.j1zwelt.meshgram.view.model.MeshViewModel
+import ru.j1zwelt.meshgram.view.model.Singleton.chats
 
-class MainActivity : ComponentActivity() {
-    private lateinit var chatsList: SnapshotStateList<Chat>
-    private lateinit var sharedPref: SharedPreferences
+class MainActivity : androidx.activity.ComponentActivity() {
+    private val viewModel: MeshViewModel by viewModels()
+    private lateinit var sharedPreferences: SharedPreferences
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
         setContent {
             MeshgramTheme {
-                val context = LocalContext.current
-                sharedPref = remember {
-                    context.getSharedPreferences("my_prefs", MODE_PRIVATE)
+                sharedPreferences = remember {
+                    getSharedPreferences("my_prefs", MODE_PRIVATE)
                 }
-                chatsList = remember {
-                    val savedChatsJson = sharedPref.getString("saved_chats", "")
-                    savedChatsJson.toChatsList()
+
+                if (chats.isEmpty()) {
+                    val savedChatsJson = sharedPreferences.getString("saved_chats", "")
+                    chats.addAll(savedChatsJson.toChatsList())
                 }
 
                 var userInfo by remember {
                     mutableStateOf(
-                        sharedPref.getString(
+                        sharedPreferences.getString(
                             "my_profile", null
                         )
                     )
                 }
 
-                if (userInfo != null) MeshgramApp(sharedPref, chatsList)
-                else Register(sharedPref) { userInfo = it }
+                if (userInfo != null) MeshgramApp(viewModel, sharedPreferences)
+                else Register(sharedPreferences) { userInfo = it }
             }
         }
     }
 
     override fun onPause() {
         super.onPause()
-        sharedPref.edit(true) {
-            putString("saved_chats", Gson().toJson(chatsList))
+        sharedPreferences.edit(true) {
+            putString("saved_chats", Gson().toJson(chats))
         }
     }
 }
 
 @Composable
-fun MeshgramApp(sharedPref: SharedPreferences, chatsList: SnapshotStateList<Chat>) {
+fun MeshgramApp(viewModel: MeshViewModel, sharedPreferences: SharedPreferences) {
     var currentDestination by rememberSaveable { mutableStateOf(AppDestinations.CHATS) }
     var currentChat by remember { mutableStateOf<Chat?>(null) }
 
@@ -162,16 +165,6 @@ fun MeshgramApp(sharedPref: SharedPreferences, chatsList: SnapshotStateList<Chat
     val scope = rememberCoroutineScope()
 
     val context = LocalContext.current
-    val enableLauncher = rememberLauncherForActivityResult(
-        ActivityResultContracts.StartActivityForResult()
-    ) { }
-
-    val mesh = remember {
-        MeshManager(context, sharedPref, chatsList) {
-            val enableIntent = Intent(BluetoothAdapter.ACTION_REQUEST_ENABLE)
-            enableLauncher.launch(enableIntent)
-        }
-    }
 
     val message = stringResource(R.string.please_provide_permissions)
     val actionLabel = stringResource(R.string.go_to_settings)
@@ -180,9 +173,7 @@ fun MeshgramApp(sharedPref: SharedPreferences, chatsList: SnapshotStateList<Chat
         ActivityResultContracts.RequestMultiplePermissions()
     ) { permissions ->
         if (permissions.values.all { it }) {
-            mesh.startScan()
-            mesh.startAdvertising()
-            mesh.startGattServer()
+            context.startMeshService()
         } else {
             scope.launch {
                 val snackbar = snackbarState.showSnackbar(
@@ -226,15 +217,15 @@ fun MeshgramApp(sharedPref: SharedPreferences, chatsList: SnapshotStateList<Chat
         }) {
         when (currentDestination) {
             AppDestinations.CHATS -> {
-                Chats(chatsList, snackbarState) { currentChat = it }
+                Chats(snackbarState) { currentChat = it }
             }
 
             AppDestinations.SETTINGS -> {
-                Settings(sharedPref)
+                Settings(sharedPreferences)
             }
 
             AppDestinations.PROFILE -> {
-                Profile(sharedPref)
+                Profile(sharedPreferences)
             }
         }
     }
@@ -255,10 +246,10 @@ fun MeshgramApp(sharedPref: SharedPreferences, chatsList: SnapshotStateList<Chat
         },
     ) {
         if (it != null) {
-            Chat(mesh, sharedPref, it, {
+            Chat(viewModel, sharedPreferences, it, {
                 currentChat = null
             }, {
-                chatsList.remove(it)
+                chats.remove(it)
             }, {
                 it.messages.clear()
             })
@@ -276,11 +267,14 @@ enum class AppDestinations(
     PROFILE("Profile", Icons.Default.Person)
 }
 
+private fun Context.startMeshService() {
+    val intent = Intent(this, MeshService::class.java)
+    ContextCompat.startForegroundService(this, intent)
+}
+
 @Composable
 fun Chats(
-    chats: SnapshotStateList<Chat>,
-    snackbarState: SnackbarHostState,
-    onChatClick: (chat: Chat) -> Unit
+    snackbarState: SnackbarHostState, onChatClick: (chat: Chat) -> Unit
 ) {
     val focusManager = LocalFocusManager.current
     var showAddChatDialog by remember { mutableStateOf(false) }
@@ -403,9 +397,7 @@ fun ChatItem(chat: Chat, onClick: () -> Unit) {
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun AddChat(
-    chats: SnapshotStateList<Chat>,
-    onDismiss: () -> Unit,
-    onOpenChat: (chat: Chat) -> Unit
+    chats: SnapshotStateList<Chat>, onDismiss: () -> Unit, onOpenChat: (chat: Chat) -> Unit
 ) {
     val sheetState = rememberModalBottomSheetState()
     var userName by remember { mutableStateOf("") }
@@ -465,13 +457,13 @@ fun AddChat(
 }
 
 @Composable
-fun Settings(sharedPref: SharedPreferences) {
+fun Settings(sharedPreferences: SharedPreferences) {
 
 }
 
 @Composable
-fun Profile(sharedPref: SharedPreferences) {
-    val userInfo = sharedPref.getString("my_profile", null).toUser()
+fun Profile(sharedPreferences: SharedPreferences) {
+    val userInfo = sharedPreferences.getString("my_profile", null).toUser()
 
     var name by remember { mutableStateOf(userInfo.name ?: "") }
     var userName by remember { mutableStateOf(userInfo.userName ?: "") }
@@ -518,7 +510,7 @@ fun Profile(sharedPref: SharedPreferences) {
         Button(
             {
                 val user = User(name.trim(), userName.replace("@", "").trim())
-                sharedPref.edit(true) {
+                sharedPreferences.edit(true) {
                     putString("my_profile", Gson().toJson(user))
                 }
 
@@ -535,8 +527,8 @@ fun Profile(sharedPref: SharedPreferences) {
 
 @Composable
 fun Chat(
-    mesh: MeshManager,
-    sharedPref: SharedPreferences,
+    viewModel: MeshViewModel,
+    sharedPreferences: SharedPreferences,
     chat: Chat,
     onDismiss: () -> Unit,
     onDeleteChat: () -> Unit,
@@ -633,9 +625,9 @@ fun Chat(
 
                 IconButton(
                     {
-                        val profile = sharedPref.getString("my_profile", "").toUser()
+                        val profile = sharedPreferences.getString("my_profile", "").toUser()
                         val message = Message(textMessage, true, profile, chat.user.userName)
-                        mesh.sendMessage(message)
+                        viewModel.sendMessage(message)
                         chat.messages.add(message)
                         textMessage = ""
                     },
@@ -731,7 +723,7 @@ fun MessageItem(message: Message) {
 }
 
 @Composable
-fun Register(sharedPref: SharedPreferences, onSaveJson: (json: String) -> Unit) {
+fun Register(sharedPreferences: SharedPreferences, onSaveJson: (json: String) -> Unit) {
     var name by remember { mutableStateOf("") }
     var userName by remember { mutableStateOf("") }
 
@@ -790,7 +782,7 @@ fun Register(sharedPref: SharedPreferences, onSaveJson: (json: String) -> Unit) 
             Button(
                 {
                     val user = User(name.trim(), userName.replace("@", "").trim())
-                    sharedPref.edit(true) {
+                    sharedPreferences.edit(true) {
                         putString("my_profile", Gson().toJson(user))
                     }
                     onSaveJson(Gson().toJson(user))

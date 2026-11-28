@@ -28,9 +28,9 @@ import android.os.Build
 import android.os.ParcelUuid
 import android.util.Log
 import androidx.annotation.RequiresPermission
-import androidx.compose.runtime.snapshots.SnapshotStateList
 import androidx.core.app.ActivityCompat
 import com.google.gson.Gson
+import ru.j1zwelt.meshgram.view.model.Singleton.chats
 import ru.j1zwelt.meshgram.model.Chat
 import ru.j1zwelt.meshgram.model.Message
 import ru.j1zwelt.meshgram.model.Message.Companion.toMessage
@@ -40,9 +40,7 @@ import java.util.concurrent.ConcurrentHashMap
 
 class MeshManager(
     private val context: Context,
-    private val sharedPref: SharedPreferences,
-    private val chats: SnapshotStateList<Chat>,
-    val onTurnBluetooth: () -> Unit
+    private val sharedPreferences: SharedPreferences
 ) {
     private val meshUuid = UUID.fromString("00001101-0000-1000-8000-00805F9B34FB")
     private val charUuid = UUID.fromString("0000aaaa-0000-1000-8000-00805f9b34fb")
@@ -99,7 +97,8 @@ class MeshManager(
 
             gattServer?.sendResponse(device, requestId, BluetoothGatt.GATT_SUCCESS, offset, value)
             value?.let { bytes ->
-                val userName = sharedPref.getString("my_profile", null).toUser().userName
+                val profile = sharedPreferences.getString("my_profile", null).toUser()
+                val userName = profile.userName
                 val bytes = String(bytes, Charsets.UTF_8)
                 val message = bytes.toMessage().copy(isFromMe = false)
 
@@ -140,7 +139,7 @@ class MeshManager(
 
         if (!bluetoothAdapter.isEnabled) {
             Log.e("MeshManager", "startScan(): Bluetooth выключен")
-            onTurnBluetooth()
+            return
         }
 
         bleScanner = bluetoothAdapter.bluetoothLeScanner
@@ -172,7 +171,6 @@ class MeshManager(
 
         if (!bluetoothAdapter.isEnabled) {
             Log.e("MeshManager", "startAdvertising(): Bluetooth выключен")
-            onTurnBluetooth()
             return
         }
 
@@ -184,8 +182,7 @@ class MeshManager(
             .setTxPowerLevel(AdvertisingSetParameters.TX_POWER_HIGH).build()
 
         val data =
-            AdvertiseData.Builder().setIncludeDeviceName(false)
-                .addServiceUuid(ParcelUuid(meshUuid))
+            AdvertiseData.Builder().setIncludeDeviceName(false).addServiceUuid(ParcelUuid(meshUuid))
                 .build()
 
         bleAdvertiser?.startAdvertisingSet(parameters, data, null, null, null, advertiseCallback)
