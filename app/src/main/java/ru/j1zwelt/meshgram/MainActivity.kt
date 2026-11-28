@@ -80,6 +80,7 @@ import androidx.compose.material3.adaptive.navigationsuite.NavigationSuiteScaffo
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
@@ -215,10 +216,10 @@ fun MeshgramApp(sharedPref: SharedPreferences, chatsList: SnapshotStateList<Chat
             AppDestinations.entries.forEach {
                 item(
                     icon = {
-                        Icon(
-                            it.icon, contentDescription = it.label
-                        )
-                    },
+                    Icon(
+                        it.icon, contentDescription = it.label
+                    )
+                },
                     label = { Text(it.label) },
                     selected = it == currentDestination,
                     onClick = { currentDestination = it })
@@ -285,8 +286,10 @@ fun Chats(
     val focusManager = LocalFocusManager.current
     var showAddChatDialog by remember { mutableStateOf(false) }
     var query by remember { mutableStateOf("") }
-    val filteredChats = remember(query, chats) {
-        filterChats(query, chats)
+    val filteredChats by remember {
+        derivedStateOf {
+            filteringChats(query, chats)
+        }
     }
 
     Scaffold(snackbarHost = { SnackbarHost(snackbarState) }, topBar = {
@@ -328,7 +331,7 @@ fun Chats(
                 )
             }
 
-            items(filteredChats, key = { it.messages }) {
+            items(filteredChats) {
                 ChatItem(it) {
                     focusManager.clearFocus()
                     onChatClick(it)
@@ -803,10 +806,17 @@ fun UserImage(userName: String, size: Dp) {
     }
 }
 
-fun filterChats(query: String, chats: List<Chat>): List<Chat> {
-    if (query.isBlank()) return chats
-    return chats.filter { item ->
-        item.user.userName?.contains(query, ignoreCase = true) == true ||
-                item.user.name?.contains(query, ignoreCase = true) == true
+fun filteringChats(query: String, chats: List<Chat>): List<Chat> {
+    val filtered = if (query.isBlank()) chats
+    else {
+        chats.filter { item ->
+            item.user.userName?.contains(query, true) == true || item.user.name?.contains(
+                query, true
+            ) == true || item.messages.any { it.text.contains(query, true) }
+        }
+    }
+
+    return filtered.sortedByDescending { chat ->
+        chat.messages.maxOfOrNull { it.time } ?: 0L
     }
 }
