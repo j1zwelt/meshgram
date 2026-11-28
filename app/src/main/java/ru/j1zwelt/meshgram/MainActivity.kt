@@ -216,10 +216,10 @@ fun MeshgramApp(sharedPref: SharedPreferences, chatsList: SnapshotStateList<Chat
             AppDestinations.entries.forEach {
                 item(
                     icon = {
-                    Icon(
-                        it.icon, contentDescription = it.label
-                    )
-                },
+                        Icon(
+                            it.icon, it.label
+                        )
+                    },
                     label = { Text(it.label) },
                     selected = it == currentDestination,
                     onClick = { currentDestination = it })
@@ -312,16 +312,16 @@ fun Chats(
                     placeholder = { Text(stringResource(R.string.search_chats)) },
                     leadingIcon = {
                         Icon(
-                            imageVector = Icons.Default.Search,
-                            contentDescription = stringResource(R.string.search_chats)
+                            Icons.Default.Search,
+                            stringResource(R.string.search_chats)
                         )
                     },
                     trailingIcon = {
                         if (query.isNotEmpty()) {
                             IconButton(onClick = { query = "" }) {
                                 Icon(
-                                    imageVector = Icons.Default.Close,
-                                    contentDescription = stringResource(R.string.clean_search)
+                                    Icons.Default.Close,
+                                    stringResource(R.string.clean_search)
                                 )
                             }
                         }
@@ -643,7 +643,7 @@ fun Chat(
     if (showDeleteHistoryDialog) {
         AlertDialog(
             onDismissRequest = { showDeleteHistoryDialog = false },
-            icon = { Icon(Icons.Default.Warning, contentDescription = "null") },
+            icon = { Icon(Icons.Default.Warning, stringResource(R.string.warning)) },
             title = { Text(stringResource(R.string.delete_the_chat_history)) },
             text = { Text(stringResource(R.string.all_chat_history_will_be_deleted)) },
             confirmButton = {
@@ -665,7 +665,7 @@ fun Chat(
     if (showDeleteChatDialog) {
         AlertDialog(
             onDismissRequest = { showDeleteChatDialog = false },
-            icon = { Icon(Icons.Default.Warning, contentDescription = "null") },
+            icon = { Icon(Icons.Default.Warning, stringResource(R.string.warning)) },
             title = { Text(stringResource(R.string.delete_this_chat)) },
             text = { Text(stringResource(R.string.all_chat_history_will_be_deleted)) },
             confirmButton = {
