@@ -537,7 +537,7 @@ fun Chat(
     var textMessage by remember { mutableStateOf("") }
 
     LaunchedEffect(chat.messages.size) {
-        if (chat.messages.isNotEmpty()) listState.animateScrollToItem(chat.messages.lastIndex)
+        if (chat.messages.isNotEmpty()) listState.animateScrollToItem(0)
     }
 
     Scaffold(
@@ -586,7 +586,7 @@ fun Chat(
                     state = listState,
                     modifier = Modifier.fillMaxSize(),
                     reverseLayout = true,
-                    verticalArrangement = Arrangement.Top
+                    verticalArrangement = Arrangement.Bottom
                 ) {
                     items(chat.messages.asReversed()) {
                         MessageItem(it)
