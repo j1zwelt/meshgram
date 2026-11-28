@@ -82,7 +82,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -312,16 +311,14 @@ fun Chats(
                     placeholder = { Text(stringResource(R.string.search_chats)) },
                     leadingIcon = {
                         Icon(
-                            Icons.Default.Search,
-                            stringResource(R.string.search_chats)
+                            Icons.Default.Search, stringResource(R.string.search_chats)
                         )
                     },
                     trailingIcon = {
                         if (query.isNotEmpty()) {
                             IconButton(onClick = { query = "" }) {
                                 Icon(
-                                    Icons.Default.Close,
-                                    stringResource(R.string.clean_search)
+                                    Icons.Default.Close, stringResource(R.string.clean_search)
                                 )
                             }
                         }
@@ -349,9 +346,13 @@ fun Chats(
         }
     }
 
-    if (showAddChatDialog) AddChat(chats) {
+    if (showAddChatDialog) AddChat(chats, {
         showAddChatDialog = false
-    }
+    }, {
+        focusManager.clearFocus()
+        onChatClick(it)
+        query = ""
+    })
 }
 
 @Composable
@@ -401,9 +402,14 @@ fun ChatItem(chat: Chat, onClick: () -> Unit) {
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun AddChat(chats: SnapshotStateList<Chat>, onDismiss: () -> Unit) {
+fun AddChat(
+    chats: SnapshotStateList<Chat>,
+    onDismiss: () -> Unit,
+    onOpenChat: (chat: Chat) -> Unit
+) {
     val sheetState = rememberModalBottomSheetState()
     var userName by remember { mutableStateOf("") }
+    var isError by remember { mutableStateOf(false) }
 
     ModalBottomSheet(
         sheetState = sheetState,
@@ -425,6 +431,7 @@ fun AddChat(chats: SnapshotStateList<Chat>, onDismiss: () -> Unit) {
             OutlinedTextField(
                 userName,
                 onValueChange = { userName = it },
+                isError = isError,
                 label = { Text(stringResource(R.string.username)) },
                 leadingIcon = {
                     Text(
@@ -439,11 +446,16 @@ fun AddChat(chats: SnapshotStateList<Chat>, onDismiss: () -> Unit) {
 
             Button(
                 {
-                    val chat = Chat(
-                        User(null, userName.replace("@", "").trim()), mutableStateListOf()
-                    )
-                    chats.add(chat)
-                    onDismiss()
+                    val userName = userName.replace("@", "").trim()
+                    val isAlreadyExists = chats.any { existingChat ->
+                        existingChat.user.userName.equals(userName, ignoreCase = true)
+                    }
+                    if (!isAlreadyExists) {
+                        val chat = Chat(User(null, userName))
+                        chats.add(chat)
+                        onDismiss()
+                        onOpenChat(chat)
+                    } else isError = true
                 }, Modifier.fillMaxWidth(), enabled = userName.isNotEmpty()
             ) {
                 Text(stringResource(R.string.save_changes))

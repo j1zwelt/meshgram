@@ -1,9 +1,10 @@
 package ru.j1zwelt.meshgram.model
 
+import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.snapshots.SnapshotStateList
 
 data class Chat(
-    val user: User, val messages: SnapshotStateList<Message>
+    val user: User, val messages: SnapshotStateList<Message> = mutableStateListOf()
 ) {
     companion object {
         fun String?.toChatsList(): SnapshotStateList<Chat> {

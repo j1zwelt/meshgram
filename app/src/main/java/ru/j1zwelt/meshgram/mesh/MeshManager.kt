@@ -28,7 +28,6 @@ import android.os.Build
 import android.os.ParcelUuid
 import android.util.Log
 import androidx.annotation.RequiresPermission
-import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.snapshots.SnapshotStateList
 import androidx.core.app.ActivityCompat
 import com.google.gson.Gson
@@ -115,11 +114,7 @@ class MeshManager(
 
                         existingChat.messages.add(message)
                     } else {
-                        chats.add(
-                            Chat(
-                                sender, mutableStateListOf(message)
-                            )
-                        )
+                        chats.add(Chat(sender))
                     }
                 } else {
                     userName?.let {
