@@ -40,6 +40,15 @@ class MeshService : android.app.Service() {
         return START_NOT_STICKY
     }
 
+    override fun onDestroy() {
+        super.onDestroy()
+        meshManager.apply {
+            stopScan()
+            stopAdvertising()
+            clearGattServers()
+        }
+    }
+
     override fun onBind(intent: Intent?): IBinder? = null
 
     private fun createNotificationChannel() {

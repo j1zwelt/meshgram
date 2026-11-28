@@ -46,9 +46,7 @@ import ru.j1zwelt.meshgram.view.model.Singleton.chats
 import java.util.UUID
 import java.util.concurrent.ConcurrentHashMap
 
-class MeshManager(
-    private val context: Context, private val sharedPreferences: SharedPreferences
-) {
+class MeshManager(private val context: Context, private val sharedPreferences: SharedPreferences) {
     private val meshUuid = UUID.fromString("00001101-0000-1000-8000-00805F9B34FB")
     private val charUuid = UUID.fromString("0000aaaa-0000-1000-8000-00805f9b34fb")
 
@@ -348,14 +346,17 @@ class MeshManager(
     }
 
     fun showNotification(message: Message) {
+        val userName = message.fromUser?.userName
         if (ActivityCompat.checkSelfPermission(
                 context, Manifest.permission.POST_NOTIFICATIONS
             ) != PackageManager.PERMISSION_GRANTED
         ) return
 
         val intent = Intent(context, MainActivity::class.java).apply {
-            flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP
-            putExtra("from_user_name", message.fromUser?.userName)
+            action = "ru.j1zwelt.meshgram.OPEN_CHAT_$userName"
+            flags =
+                Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP
+            putExtra("from_user_name", userName)
         }
         val pendingIntent = PendingIntent.getActivity(
             context,
@@ -366,12 +367,12 @@ class MeshManager(
 
         val notification =
             NotificationCompat.Builder(context, CHANNEL_ID).setSmallIcon(R.drawable.ic_logo)
-                .setContentTitle(message.fromUser?.name ?: message.fromUser?.userName)
-                .setContentText(message.text).setPriority(NotificationCompat.PRIORITY_HIGH)
+                .setContentTitle(message.fromUser?.name ?: userName).setContentText(message.text)
+                .setPriority(NotificationCompat.PRIORITY_HIGH)
                 .setCategory(NotificationCompat.CATEGORY_MESSAGE).setContentIntent(pendingIntent)
-                .setAutoCancel(true).build()
+                .setAutoCancel(true)
 
-        val notificationId = NOTIFICATION_ID + message.hashCode()
-        NotificationManagerCompat.from(context).notify(notificationId, notification)
+        NotificationManagerCompat.from(context)
+            .notify(NOTIFICATION_ID + message.hashCode(), notification.build())
     }
 }

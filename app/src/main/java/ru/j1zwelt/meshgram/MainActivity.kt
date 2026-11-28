@@ -8,6 +8,7 @@ import android.net.Uri
 import android.os.Build
 import android.os.Bundle
 import android.provider.Settings
+import android.util.Log
 import android.widget.ImageView
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -80,6 +81,7 @@ import androidx.compose.material3.adaptive.navigationsuite.NavigationSuiteScaffo
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.MutableState
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -119,12 +121,15 @@ import ru.j1zwelt.meshgram.view.model.Singleton.chats
 class MainActivity : androidx.activity.ComponentActivity() {
     private val viewModel: MeshViewModel by viewModels()
     private lateinit var sharedPreferences: SharedPreferences
+    private var currentChat: MutableState<Chat?> = mutableStateOf(null)
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
         setContent {
             MeshgramTheme {
+                handleNotificationIntent()
+
                 sharedPreferences = remember {
                     getSharedPreferences("my_prefs", MODE_PRIVATE)
                 }
@@ -142,24 +147,42 @@ class MainActivity : androidx.activity.ComponentActivity() {
                     )
                 }
 
-                if (userInfo != null) MeshgramApp(viewModel, sharedPreferences)
+                if (userInfo != null) MeshgramApp(
+                    viewModel,
+                    sharedPreferences,
+                    currentChat
+                )
                 else Register(sharedPreferences) { userInfo = it }
             }
         }
     }
 
-    override fun onPause() {
-        super.onPause()
-        sharedPreferences.edit(true) {
-            putString("saved_chats", Gson().toJson(chats))
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        setIntent(intent)
+        handleNotificationIntent()
+    }
+
+    private fun handleNotificationIntent() {
+        val chatId = intent?.getStringExtra("from_user_name")
+        if (!chatId.isNullOrEmpty()) {
+            val chat = chats.find { it.user.userName == chatId }
+            currentChat.value = chat
+            Log.i("MeshManager", "${currentChat.value}")
+            intent.removeExtra("from_user_name")
         }
     }
 }
 
 @Composable
-fun MeshgramApp(viewModel: MeshViewModel, sharedPreferences: SharedPreferences) {
+fun MeshgramApp(
+    viewModel: MeshViewModel,
+    sharedPreferences: SharedPreferences,
+    currentChat: MutableState<Chat?>
+) {
     var currentDestination by rememberSaveable { mutableStateOf(AppDestinations.CHATS) }
-    var currentChat by remember { mutableStateOf<Chat?>(null) }
+
+    // TODO: Отрытие чата через уведомление
 
     val snackbarState = remember { SnackbarHostState() }
     val scope = rememberCoroutineScope()
@@ -217,7 +240,7 @@ fun MeshgramApp(viewModel: MeshViewModel, sharedPreferences: SharedPreferences) 
         }) {
         when (currentDestination) {
             AppDestinations.CHATS -> {
-                Chats(snackbarState) { currentChat = it }
+                Chats(snackbarState) { currentChat.value = it }
             }
 
             AppDestinations.SETTINGS -> {
@@ -231,7 +254,7 @@ fun MeshgramApp(viewModel: MeshViewModel, sharedPreferences: SharedPreferences) 
     }
 
     AnimatedContent(
-        currentChat,
+        currentChat.value,
         transitionSpec = {
             if (targetState != null) {
                 (fadeIn(tween(300)) + slideInHorizontally(tween(300)) { it }).togetherWith(
@@ -247,7 +270,7 @@ fun MeshgramApp(viewModel: MeshViewModel, sharedPreferences: SharedPreferences) 
     ) {
         if (it != null) {
             Chat(viewModel, sharedPreferences, it, {
-                currentChat = null
+                currentChat.value = null
             }, {
                 chats.remove(it)
             }, {
