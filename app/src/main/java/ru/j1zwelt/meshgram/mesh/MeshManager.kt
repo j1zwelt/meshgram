@@ -100,15 +100,19 @@ class MeshManager(
 
             gattServer?.sendResponse(device, requestId, BluetoothGatt.GATT_SUCCESS, offset, value)
             value?.let { bytes ->
-                val profile = sharedPref.getString("my_profile", null).toUser()
+                val userName = sharedPref.getString("my_profile", null).toUser().userName
                 val bytes = String(bytes, Charsets.UTF_8)
                 val message = bytes.toMessage().copy(isFromMe = false)
 
                 Log.i("MeshManager", "onCharacteristicWriteRequest($message)")
-                if (profile.userName == message.toUser) {
+                if (userName == message.toUser) {
                     val sender = message.fromUser ?: return@let
                     val existingChat = chats.find { it.user.userName == sender.userName }
                     if (existingChat != null) {
+                        if (existingChat.user.name == null) {
+                            // TODO: перепись имени
+                        }
+
                         existingChat.messages.add(message)
                     } else {
                         chats.add(
@@ -118,7 +122,7 @@ class MeshManager(
                         )
                     }
                 } else {
-                    profile.userName?.let {
+                    userName?.let {
                         if (!message.excludeUsers.contains(it)) message.excludeUsers.add(it)
                     }
 
@@ -232,8 +236,7 @@ class MeshManager(
     }
 
     fun sendMessage(message: Message) {
-        val userName = sharedPref.getString("my_profile", null)?.toUser()?.userName
-        val targets = devices.filter { userName !in message.excludeUsers }.values
+        val targets = devices.filter { message.fromUser?.userName !in message.excludeUsers }.values
 
         val json = Gson().toJson(message)
         val bytes = json.toByteArray(Charsets.UTF_8)

@@ -25,6 +25,7 @@ import androidx.compose.animation.slideInHorizontally
 import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -49,9 +50,11 @@ import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.automirrored.filled.Chat
 import androidx.compose.material.icons.automirrored.filled.Send
 import androidx.compose.material.icons.filled.Add
+import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material.icons.filled.Person
 import androidx.compose.material.icons.filled.Search
+import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material.icons.filled.Warning
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
@@ -89,6 +92,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.PlatformTextStyle
 import androidx.compose.ui.text.font.FontWeight
@@ -225,6 +229,10 @@ fun MeshgramApp(sharedPref: SharedPreferences, chatsList: SnapshotStateList<Chat
                 Chats(chatsList, snackbarState) { currentChat = it }
             }
 
+            AppDestinations.SETTINGS -> {
+                Settings(sharedPref)
+            }
+
             AppDestinations.PROFILE -> {
                 Profile(sharedPref)
             }
@@ -262,7 +270,10 @@ enum class AppDestinations(
     val label: String,
     val icon: ImageVector,
 ) {
-    CHATS("Chats", Icons.AutoMirrored.Filled.Chat), PROFILE("Profile", Icons.Default.Person)
+    CHATS("Chats", Icons.AutoMirrored.Filled.Chat), SETTINGS(
+        "Settings", Icons.Default.Settings
+    ),
+    PROFILE("Profile", Icons.Default.Person)
 }
 
 @Composable
@@ -271,16 +282,15 @@ fun Chats(
     snackbarState: SnackbarHostState,
     onChatClick: (chat: Chat) -> Unit
 ) {
+    val focusManager = LocalFocusManager.current
     var showAddChatDialog by remember { mutableStateOf(false) }
+    var query by remember { mutableStateOf("") }
+    val filteredChats = remember(query, chats) {
+        filterChats(query, chats)
+    }
 
     Scaffold(snackbarHost = { SnackbarHost(snackbarState) }, topBar = {
-        TopAppBar({ Text(stringResource(R.string.app_name)) }, actions = {
-            IconButton(onClick = {
-                // TODO: Поиск
-            }) {
-                Icon(Icons.Default.Search, stringResource(R.string.start_discoverable))
-            }
-        })
+        TopAppBar({ Text(stringResource(R.string.app_name)) })
     }, floatingActionButton = {
         FloatingActionButton({
             showAddChatDialog = true
@@ -289,9 +299,40 @@ fun Chats(
         }
     }) { innerPadding ->
         LazyColumn(Modifier.padding(innerPadding)) {
-            items(chats) {
+            item {
+                OutlinedTextField(
+                    value = query,
+                    onValueChange = { query = it },
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = 16.dp),
+                    placeholder = { Text(stringResource(R.string.search_chats)) },
+                    leadingIcon = {
+                        Icon(
+                            imageVector = Icons.Default.Search,
+                            contentDescription = stringResource(R.string.search_chats)
+                        )
+                    },
+                    trailingIcon = {
+                        if (query.isNotEmpty()) {
+                            IconButton(onClick = { query = "" }) {
+                                Icon(
+                                    imageVector = Icons.Default.Close,
+                                    contentDescription = stringResource(R.string.clean_search)
+                                )
+                            }
+                        }
+                    },
+                    singleLine = true,
+                    shape = CircleShape
+                )
+            }
+
+            items(filteredChats, key = { it.messages }) {
                 ChatItem(it) {
+                    focusManager.clearFocus()
                     onChatClick(it)
+                    query = ""
                 }
             }
 
@@ -312,54 +353,45 @@ fun Chats(
 
 @Composable
 fun ChatItem(chat: Chat, onClick: () -> Unit) {
-    Card(
-        onClick,
+    Row(
         Modifier
             .fillMaxWidth()
-            .padding(12.dp, 4.dp),
-        shape = RoundedCornerShape(16.dp),
-        colors = CardDefaults.cardColors(
-            containerColor = MaterialTheme.colorScheme.surfaceVariant.copy(0.5f)
-        )
+            .clickable(onClick = onClick)
+            .padding(16.dp),
+        verticalAlignment = Alignment.CenterVertically
     ) {
-        Row(
-            Modifier
-                .fillMaxWidth()
-                .padding(16.dp), verticalAlignment = Alignment.CenterVertically
-        ) {
-            UserImage(chat.user.name ?: chat.user.userName ?: "", 48.dp)
+        UserImage(chat.user.name ?: chat.user.userName ?: "", 48.dp)
 
-            Spacer(Modifier.width(16.dp))
+        Spacer(Modifier.width(16.dp))
 
-            Column(Modifier.weight(1f)) {
-                Row(
-                    Modifier.fillMaxWidth(), Arrangement.SpaceBetween, Alignment.CenterVertically
-                ) {
-                    Text(
-                        chat.user.name ?: "@${chat.user.userName}",
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                        style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.SemiBold),
-                        color = MaterialTheme.colorScheme.onSurface
-                    )
-
-                    Text(
-                        chat.messages.lastOrNull()?.time?.toFormattedTime() ?: "",
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant.copy(0.5f)
-                    )
-                }
-
-                Spacer(Modifier.height(4.dp))
-
+        Column(Modifier.weight(1f)) {
+            Row(
+                Modifier.fillMaxWidth(), Arrangement.SpaceBetween, Alignment.CenterVertically
+            ) {
                 Text(
-                    chat.messages.lastOrNull()?.text ?: stringResource(R.string.no_messages),
+                    chat.user.name ?: "@${chat.user.userName}",
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                    style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.SemiBold),
+                    color = MaterialTheme.colorScheme.onSurface
+                )
+
+                Text(
+                    chat.messages.lastOrNull()?.time?.toFormattedTime() ?: "",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant.copy(0.5f)
                 )
             }
+
+            Spacer(Modifier.height(4.dp))
+
+            Text(
+                chat.messages.lastOrNull()?.text ?: stringResource(R.string.no_messages),
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
         }
     }
 }
@@ -415,6 +447,11 @@ fun AddChat(chats: SnapshotStateList<Chat>, onDismiss: () -> Unit) {
             }
         }
     }
+}
+
+@Composable
+fun Settings(sharedPref: SharedPreferences) {
+
 }
 
 @Composable
@@ -763,5 +800,13 @@ fun UserImage(userName: String, size: Dp) {
             style = MaterialTheme.typography.titleMedium,
             color = MaterialTheme.colorScheme.onPrimaryContainer
         )
+    }
+}
+
+fun filterChats(query: String, chats: List<Chat>): List<Chat> {
+    if (query.isBlank()) return chats
+    return chats.filter { item ->
+        item.user.userName?.contains(query, ignoreCase = true) == true ||
+                item.user.name?.contains(query, ignoreCase = true) == true
     }
 }
