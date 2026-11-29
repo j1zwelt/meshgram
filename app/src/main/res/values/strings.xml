@@ -19,8 +19,8 @@
     <string name="go_to_settings">Go to settings</string>
     <string name="clear_chat_history">Clear chat history</string>
     <string name="delete_chat">Delete chat</string>
-    <string name="all_chat_history_will_be_deleted">All chat history will be deleted</string>
-    <string name="delete_the_chat_history">Delete the chat history?</string>
+    <string name="all_chat_history_will_be_cleared">All chat history will be cleared</string>
+    <string name="clear_the_chat_history">Clear the chat history?</string>
     <string name="cancel">Cancel</string>
     <string name="delete">Delete</string>
     <string name="delete_this_chat">Delete this chat?</string>
@@ -36,4 +36,10 @@
     <string name="message_card_size">Message card size</string>
     <string name="message_card_corners">Message card corners</string>
     <string name="message_text_indentation">Message text indentation</string>
+    <string name="data">Data</string>
+    <string name="clear_entire_chat_history">Clear entire chat history</string>
+    <string name="delete_messages_from_all_chats">Delete messages from all chats</string>
+    <string name="delete_all_messages_and_chats_on_the_device">Delete all messages and chats on the device</string>
+    <string name="delete_all_chats">Delete all chats</string>
+    <string name="clear">Clear</string>
 </resources>
