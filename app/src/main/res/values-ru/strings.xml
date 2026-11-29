@@ -51,4 +51,5 @@
     <string name="dark">Тёмная</string>
     <string name="ble_is_a_great_thing">BLE — отличная штука!</string>
     <string name="yeah_i_agree">Да, согласен</string>
+    <string name="profile">Профиль</string>
 </resources>

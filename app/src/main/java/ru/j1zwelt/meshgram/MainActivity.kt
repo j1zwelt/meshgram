@@ -16,6 +16,7 @@ import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.activity.viewModels
+import androidx.annotation.StringRes
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.SizeTransform
 import androidx.compose.animation.core.SnapSpec
@@ -90,7 +91,6 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.adaptive.navigationsuite.NavigationSuiteScaffold
-import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.material3.rememberSliderState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -228,10 +228,10 @@ fun MeshgramApp(
                 item(
                     icon = {
                         Icon(
-                            it.icon, it.label
+                            it.icon, stringResource(it.labelRes)
                         )
                     },
-                    label = { Text(it.label) },
+                    label = { Text(stringResource(it.labelRes)) },
                     selected = it == currentDestination,
                     onClick = { currentDestination = it })
             }
@@ -273,13 +273,13 @@ fun MeshgramApp(
 }
 
 enum class AppDestinations(
-    val label: String,
+    @StringRes val labelRes: Int,
     val icon: ImageVector,
 ) {
-    CHATS("Chats", Icons.AutoMirrored.Filled.Chat), SETTINGS(
-        "Settings", Icons.Default.Settings
+    CHATS(R.string.chats, Icons.AutoMirrored.Filled.Chat), SETTINGS(
+        R.string.settings, Icons.Default.Settings
     ),
-    PROFILE("Profile", Icons.Default.Person)
+    PROFILE(R.string.profile, Icons.Default.Person)
 }
 
 private fun Context.startMeshService() {
@@ -414,12 +414,10 @@ fun ChatItem(chat: Chat, onClick: () -> Unit) {
 fun AddChat(
     chats: SnapshotStateList<Chat>, onDismiss: () -> Unit, onOpenChat: (chat: Chat) -> Unit
 ) {
-    val sheetState = rememberModalBottomSheetState()
     var userName by remember { mutableStateOf("") }
     var isError by remember { mutableStateOf(false) }
 
     ModalBottomSheet(
-        sheetState = sheetState,
         onDismissRequest = onDismiss,
         containerColor = MaterialTheme.colorScheme.surface
     ) {
@@ -589,7 +587,7 @@ fun Settings(viewModel: MeshViewModel, sharedPreferences: SharedPreferences) {
                     languages
                 ) {
                     when (it) {
-                        systemStr  -> viewModel.language = null
+                        systemStr -> viewModel.language = null
                         "English" -> viewModel.language = "en"
                         "Русский" -> viewModel.language = "ru"
                     }

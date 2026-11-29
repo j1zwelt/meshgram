@@ -50,4 +50,5 @@
     <string name="dark">Dark</string>
     <string name="ble_is_a_great_thing">BLE is a great thing!</string>
     <string name="yeah_i_agree">Yeah, I agree</string>
+    <string name="profile">Profile</string>
 </resources>
