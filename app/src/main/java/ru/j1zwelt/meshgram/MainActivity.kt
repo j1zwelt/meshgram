@@ -8,7 +8,6 @@ import android.net.Uri
 import android.os.Build
 import android.os.Bundle
 import android.provider.Settings
-import android.util.Log
 import android.widget.ImageView
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -81,7 +80,6 @@ import androidx.compose.material3.adaptive.navigationsuite.NavigationSuiteScaffo
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.MutableState
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -109,19 +107,16 @@ import com.google.gson.Gson
 import kotlinx.coroutines.launch
 import ru.j1zwelt.meshgram.mesh.MeshService
 import ru.j1zwelt.meshgram.model.Chat
-import ru.j1zwelt.meshgram.model.Chat.Companion.toChatsList
 import ru.j1zwelt.meshgram.model.Message
 import ru.j1zwelt.meshgram.model.Message.Companion.toFormattedTime
 import ru.j1zwelt.meshgram.model.User
 import ru.j1zwelt.meshgram.model.User.Companion.toUser
 import ru.j1zwelt.meshgram.ui.theme.MeshgramTheme
 import ru.j1zwelt.meshgram.view.model.MeshViewModel
-import ru.j1zwelt.meshgram.view.model.Singleton.chats
 
 class MainActivity : androidx.activity.ComponentActivity() {
     private val viewModel: MeshViewModel by viewModels()
     private lateinit var sharedPreferences: SharedPreferences
-    private var currentChat: MutableState<Chat?> = mutableStateOf(null)
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -134,11 +129,6 @@ class MainActivity : androidx.activity.ComponentActivity() {
                     getSharedPreferences("my_prefs", MODE_PRIVATE)
                 }
 
-                if (chats.isEmpty()) {
-                    val savedChatsJson = sharedPreferences.getString("saved_chats", "")
-                    chats.addAll(savedChatsJson.toChatsList())
-                }
-
                 var userInfo by remember {
                     mutableStateOf(
                         sharedPreferences.getString(
@@ -147,11 +137,7 @@ class MainActivity : androidx.activity.ComponentActivity() {
                     )
                 }
 
-                if (userInfo != null) MeshgramApp(
-                    viewModel,
-                    sharedPreferences,
-                    currentChat
-                )
+                if (userInfo != null) MeshgramApp(viewModel, sharedPreferences)
                 else Register(sharedPreferences) { userInfo = it }
             }
         }
@@ -164,30 +150,33 @@ class MainActivity : androidx.activity.ComponentActivity() {
     }
 
     private fun handleNotificationIntent() {
-        val chatId = intent?.getStringExtra("from_user_name")
-        if (!chatId.isNullOrEmpty()) {
-            val chat = chats.find { it.user.userName == chatId }
-            currentChat.value = chat
-            Log.i("MeshManager", "${currentChat.value}")
+        val userName = intent?.getStringExtra("from_user_name")
+        if (!userName.isNullOrEmpty()) {
+            viewModel.openChat(userName)
             intent.removeExtra("from_user_name")
         }
+    }
+
+    override fun onResume() {
+        super.onResume()
+        viewModel.isAppInFocus = true
+    }
+
+    override fun onPause() {
+        super.onPause()
+        viewModel.isAppInFocus = false
     }
 }
 
 @Composable
 fun MeshgramApp(
-    viewModel: MeshViewModel,
-    sharedPreferences: SharedPreferences,
-    currentChat: MutableState<Chat?>
+    viewModel: MeshViewModel, sharedPreferences: SharedPreferences
 ) {
     var currentDestination by rememberSaveable { mutableStateOf(AppDestinations.CHATS) }
-
-    // TODO: Отрытие чата через уведомление
+    val context = LocalContext.current
 
     val snackbarState = remember { SnackbarHostState() }
     val scope = rememberCoroutineScope()
-
-    val context = LocalContext.current
 
     val message = stringResource(R.string.please_provide_permissions)
     val actionLabel = stringResource(R.string.go_to_settings)
@@ -229,10 +218,10 @@ fun MeshgramApp(
             AppDestinations.entries.forEach {
                 item(
                     icon = {
-                        Icon(
-                            it.icon, it.label
-                        )
-                    },
+                    Icon(
+                        it.icon, it.label
+                    )
+                },
                     label = { Text(it.label) },
                     selected = it == currentDestination,
                     onClick = { currentDestination = it })
@@ -240,7 +229,7 @@ fun MeshgramApp(
         }) {
         when (currentDestination) {
             AppDestinations.CHATS -> {
-                Chats(snackbarState) { currentChat.value = it }
+                Chats(viewModel, snackbarState)
             }
 
             AppDestinations.SETTINGS -> {
@@ -254,7 +243,7 @@ fun MeshgramApp(
     }
 
     AnimatedContent(
-        currentChat.value,
+        viewModel.currentChat,
         transitionSpec = {
             if (targetState != null) {
                 (fadeIn(tween(300)) + slideInHorizontally(tween(300)) { it }).togetherWith(
@@ -269,13 +258,7 @@ fun MeshgramApp(
         },
     ) {
         if (it != null) {
-            Chat(viewModel, sharedPreferences, it, {
-                currentChat.value = null
-            }, {
-                chats.remove(it)
-            }, {
-                it.messages.clear()
-            })
+            Chat(viewModel, sharedPreferences, it)
         }
     }
 }
@@ -284,9 +267,8 @@ enum class AppDestinations(
     val label: String,
     val icon: ImageVector,
 ) {
-    CHATS("Chats", Icons.AutoMirrored.Filled.Chat), SETTINGS(
-        "Settings", Icons.Default.Settings
-    ),
+    CHATS("Chats", Icons.AutoMirrored.Filled.Chat),
+    SETTINGS("Settings", Icons.Default.Settings),
     PROFILE("Profile", Icons.Default.Person)
 }
 
@@ -297,14 +279,14 @@ private fun Context.startMeshService() {
 
 @Composable
 fun Chats(
-    snackbarState: SnackbarHostState, onChatClick: (chat: Chat) -> Unit
+    viewModel: MeshViewModel, snackbarState: SnackbarHostState
 ) {
     val focusManager = LocalFocusManager.current
     var showAddChatDialog by remember { mutableStateOf(false) }
     var query by remember { mutableStateOf("") }
     val filteredChats by remember {
         derivedStateOf {
-            filteringChats(query, chats)
+            filteringChats(query, viewModel.chats)
         }
     }
 
@@ -348,7 +330,7 @@ fun Chats(
             items(filteredChats) {
                 ChatItem(it) {
                     focusManager.clearFocus()
-                    onChatClick(it)
+                    viewModel.openChat(it.user.userName)
                     query = ""
                 }
             }
@@ -363,11 +345,11 @@ fun Chats(
         }
     }
 
-    if (showAddChatDialog) AddChat(chats, {
+    if (showAddChatDialog) AddChat(viewModel.chats, {
         showAddChatDialog = false
     }, {
         focusManager.clearFocus()
-        onChatClick(it)
+        viewModel.openChat(it.user.userName)
         query = ""
     })
 }
@@ -550,12 +532,7 @@ fun Profile(sharedPreferences: SharedPreferences) {
 
 @Composable
 fun Chat(
-    viewModel: MeshViewModel,
-    sharedPreferences: SharedPreferences,
-    chat: Chat,
-    onDismiss: () -> Unit,
-    onDeleteChat: () -> Unit,
-    onDeleteChatHistory: () -> Unit
+    viewModel: MeshViewModel, sharedPreferences: SharedPreferences, chat: Chat
 ) {
     var expanded by remember { mutableStateOf(false) }
     var showDeleteHistoryDialog by remember { mutableStateOf(false) }
@@ -598,7 +575,7 @@ fun Chat(
                         })
                 }
             }, navigationIcon = {
-                IconButton(onClick = { onDismiss() }) {
+                IconButton(onClick = { viewModel.closeChat() }) {
                     Icon(
                         Icons.AutoMirrored.Filled.ArrowBack, stringResource(R.string.back_to_chats)
                     )
@@ -651,7 +628,6 @@ fun Chat(
                         val profile = sharedPreferences.getString("my_profile", "").toUser()
                         val message = Message(textMessage, true, profile, chat.user.userName)
                         viewModel.sendMessage(message)
-                        chat.messages.add(message)
                         textMessage = ""
                     },
                     Modifier.background(MaterialTheme.colorScheme.primary, CircleShape),
@@ -677,7 +653,7 @@ fun Chat(
                 TextButton(
                     onClick = {
                         showDeleteHistoryDialog = false
-                        onDeleteChatHistory()
+                        viewModel.clearChatHistory()
                     }) {
                     Text(stringResource(R.string.delete), color = MaterialTheme.colorScheme.error)
                 }
@@ -699,8 +675,8 @@ fun Chat(
                 TextButton(
                     onClick = {
                         showDeleteChatDialog = false
-                        onDeleteChat()
-                        onDismiss()
+                        viewModel.closeChat()
+                        viewModel.deleteChat()
                     }) {
                     Text(stringResource(R.string.delete), color = MaterialTheme.colorScheme.error)
                 }
@@ -713,7 +689,7 @@ fun Chat(
     }
 
     BackHandler {
-        onDismiss()
+        viewModel.closeChat()
     }
 }
 

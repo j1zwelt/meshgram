@@ -32,6 +32,10 @@ import android.os.Build
 import android.os.ParcelUuid
 import android.util.Log
 import androidx.annotation.RequiresPermission
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateListOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import androidx.core.app.ActivityCompat
 import androidx.core.app.NotificationCompat
 import androidx.core.app.NotificationManagerCompat
@@ -42,11 +46,14 @@ import ru.j1zwelt.meshgram.model.Chat
 import ru.j1zwelt.meshgram.model.Message
 import ru.j1zwelt.meshgram.model.Message.Companion.toMessage
 import ru.j1zwelt.meshgram.model.User.Companion.toUser
-import ru.j1zwelt.meshgram.view.model.Singleton.chats
 import java.util.UUID
 import java.util.concurrent.ConcurrentHashMap
 
 class MeshManager(private val context: Context, private val sharedPreferences: SharedPreferences) {
+    val chats = mutableStateListOf<Chat>()
+    var activeUserName by mutableStateOf<String?>(null)
+    var isAppInFocus by mutableStateOf(false)
+
     private val meshUuid = UUID.fromString("00001101-0000-1000-8000-00805F9B34FB")
     private val charUuid = UUID.fromString("0000aaaa-0000-1000-8000-00805f9b34fb")
 
@@ -115,9 +122,12 @@ class MeshManager(private val context: Context, private val sharedPreferences: S
                         if (existingChat.user.name == null) existingChat.user.name =
                             message.fromUser.name
                         existingChat.messages.add(message)
-                        showNotification(message)
+                        Log.i("MeshManager", "${!isAppInFocus}, ${activeUserName != message.fromUser.userName}")
+                        if (!isAppInFocus || activeUserName != message.fromUser.userName)
+                            showNotification(message)
                     } else {
-                        chats.add(Chat(sender))
+                        chats.add(Chat(sender, mutableStateListOf(message)))
+                        showNotification(message)
                     }
                 } else {
                     userName?.let {
