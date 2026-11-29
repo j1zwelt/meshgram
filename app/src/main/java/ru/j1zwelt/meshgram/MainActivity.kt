@@ -27,6 +27,7 @@ import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -51,16 +52,20 @@ import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.automirrored.filled.Chat
 import androidx.compose.material.icons.automirrored.filled.Send
 import androidx.compose.material.icons.filled.Add
+import androidx.compose.material.icons.filled.Android
 import androidx.compose.material.icons.filled.ClearAll
 import androidx.compose.material.icons.filled.Close
+import androidx.compose.material.icons.filled.ColorLens
 import androidx.compose.material.icons.filled.CropFree
 import androidx.compose.material.icons.filled.DeleteSweep
 import androidx.compose.material.icons.filled.FormatSize
+import androidx.compose.material.icons.filled.Language
 import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material.icons.filled.Person
 import androidx.compose.material.icons.filled.RoundedCorner
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.Settings
+import androidx.compose.material.icons.filled.TouchApp
 import androidx.compose.material.icons.filled.Warning
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
@@ -75,6 +80,7 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Slider
 import androidx.compose.material3.SnackbarHost
@@ -102,6 +108,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalFocusManager
+import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.PlatformTextStyle
 import androidx.compose.ui.text.font.FontWeight
@@ -133,7 +140,7 @@ class MainActivity : androidx.activity.ComponentActivity() {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
         setContent {
-            MeshgramTheme {
+            MeshgramTheme(viewModel.darkTheme ?: isSystemInDarkTheme(), viewModel.language ?: "") {
                 handleNotificationIntent()
 
                 sharedPreferences = remember {
@@ -477,6 +484,11 @@ fun Settings(viewModel: MeshViewModel, sharedPreferences: SharedPreferences) {
     var showClearHistoryDialog by remember { mutableStateOf(false) }
     var showDeleteChatsDialog by remember { mutableStateOf(false) }
 
+    val previewMessages = listOf(
+        Message(stringResource(R.string.ble_is_a_great_thing), false, User("Sam", "@sam_boy")),
+        Message(stringResource(R.string.yeah_i_agree), true, User("Artur", "@j1zwelt"))
+    )
+
     Scaffold(
         topBar = {
             TopAppBar({ Text(stringResource(R.string.settings)) })
@@ -486,11 +498,6 @@ fun Settings(viewModel: MeshViewModel, sharedPreferences: SharedPreferences) {
                 .fillMaxSize()
                 .padding(innerPadding)
         ) {
-            val previewMessages = listOf(
-                Message("BLE is a great thing!", false, User("Sam", "@sam_boy")),
-                Message("Yeah, I agree", true, User("Artur", "@j1zwelt"))
-            )
-
             item { SettingsTitle(stringResource(R.string.chats)) }
 
             item {
@@ -521,10 +528,7 @@ fun Settings(viewModel: MeshViewModel, sharedPreferences: SharedPreferences) {
 
             items(previewMessages) {
                 MessageItem(
-                    it,
-                    messageTextSize.sp,
-                    messageCardCorners.dp,
-                    messageTextIndentation.dp
+                    it, messageTextSize.sp, messageCardCorners.dp, messageTextIndentation.dp
                 )
             }
 
@@ -556,6 +560,77 @@ fun Settings(viewModel: MeshViewModel, sharedPreferences: SharedPreferences) {
                     stringResource(R.string.delete_all_messages_and_chats_on_the_device),
                     Icons.Default.DeleteSweep
                 ) { showDeleteChatsDialog = true }
+            }
+
+            item { SettingsTitle(stringResource(R.string.appearance)) }
+
+            item {
+                val systemStr = stringResource(R.string.system)
+                val languages = listOf(
+                    stringResource(R.string.system),
+                    "English",
+                    "Русский"
+                )
+                val themes = listOf(
+                    systemStr,
+                    stringResource(R.string.light),
+                    stringResource(R.string.dark)
+                )
+
+                ChoiceSettingItem(
+                    stringResource(R.string.language),
+                    Icons.Default.Language,
+                    when (viewModel.language) {
+                        null -> systemStr
+                        "en" -> "English"
+                        "ru" -> "Русский"
+                        else -> systemStr
+                    },
+                    languages
+                ) {
+                    when (it) {
+                        systemStr  -> viewModel.language = null
+                        "English" -> viewModel.language = "en"
+                        "Русский" -> viewModel.language = "ru"
+                    }
+                }
+
+                ChoiceSettingItem(
+                    stringResource(R.string.theme),
+                    Icons.Default.ColorLens,
+                    when (viewModel.darkTheme) {
+                        true -> themes[2]
+                        false -> themes[1]
+                        null -> themes[0]
+                    },
+                    themes
+                ) {
+                    when (it) {
+                        themes[2] -> viewModel.darkTheme = true
+                        themes[1] -> viewModel.darkTheme = false
+                        themes[0] -> viewModel.darkTheme = null
+                    }
+                }
+            }
+
+            item { SettingsTitle(stringResource(R.string.about)) }
+
+            item {
+                val uriHandler = LocalUriHandler.current
+                val githubUrl = "https://github.com/j1zwelt/meshgram"
+
+                val context = LocalContext.current
+                val versionName = remember {
+                    context.packageManager.getPackageInfo(context.packageName, 0).versionName
+                }
+
+                ActionSettingItem(
+                    "GitHub", githubUrl, Icons.Default.TouchApp
+                ) { uriHandler.openUri(githubUrl) }
+
+                ActionSettingItem(
+                    stringResource(R.string.app_name), versionName.toString(), Icons.Default.Android
+                ) { }
             }
         }
     }
@@ -620,24 +695,87 @@ fun SettingsTitle(title: String) {
 }
 
 @Composable
-fun ActionSettingItem(title: String, label: String, icon: ImageVector, onAction: () -> Unit) {
-    Card(
-        Modifier
-            .padding(16.dp, 4.dp)
-            .clickable(onClick = onAction)
-    ) {
+fun ActionSettingItem(title: String, label: String, icon: ImageVector, onClick: () -> Unit) {
+    Card(Modifier.padding(16.dp, 4.dp)) {
         Row(
             Modifier
                 .fillMaxWidth()
-                .padding(8.dp), verticalAlignment = Alignment.CenterVertically
+                .clickable(onClick = onClick),
+            verticalAlignment = Alignment.CenterVertically
         ) {
             Icon(icon, title, Modifier.padding(16.dp))
 
             Column {
                 Text(title, maxLines = 1)
-                Text(label, maxLines = 1, style = MaterialTheme.typography.labelMedium)
+                Text(
+                    label, maxLines = 1, style = MaterialTheme.typography.labelMedium
+                )
             }
         }
+    }
+}
+
+@Composable
+fun ChoiceSettingItem(
+    title: String,
+    icon: ImageVector,
+    selectedValue: String,
+    options: List<String>,
+    onValueSelected: (String) -> Unit
+) {
+    var showDialog by remember { mutableStateOf(false) }
+
+    Card(Modifier.padding(16.dp, 4.dp)) {
+        Row(
+            Modifier
+                .fillMaxWidth()
+                .clickable(onClick = { showDialog = true }),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Icon(icon, title, Modifier.padding(16.dp))
+
+            Row(
+                Modifier
+                    .fillMaxWidth()
+                    .padding(end = 16.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Text(
+                    title, Modifier
+                        .weight(1f)
+                        .padding(end = 8.dp), maxLines = 1
+                )
+                Text(
+                    selectedValue, maxLines = 1, color = MaterialTheme.colorScheme.primary
+                )
+            }
+        }
+    }
+
+    if (showDialog) {
+        AlertDialog(onDismissRequest = { showDialog = false }, title = { Text(title) }, text = {
+            Column {
+                options.forEach { option ->
+                    Row(
+                        Modifier
+                            .fillMaxWidth()
+                            .clickable {
+                                onValueSelected(option)
+                                showDialog = false
+                            }
+                            .padding(vertical = 8.dp),
+                        verticalAlignment = Alignment.CenterVertically) {
+                        RadioButton(option == selectedValue, null)
+                        Spacer(Modifier.width(12.dp))
+                        Text(option)
+                    }
+                }
+            }
+        }, confirmButton = {
+            TextButton(onClick = { showDialog = false }) {
+                Text("Отмена")
+            }
+        })
     }
 }
 
@@ -658,7 +796,8 @@ fun SliderSettingItem(
         Row(
             Modifier
                 .fillMaxWidth()
-                .padding(8.dp), verticalAlignment = Alignment.CenterVertically
+                .padding(vertical = 8.dp),
+            verticalAlignment = Alignment.CenterVertically
         ) {
             Icon(icon, title, Modifier.padding(16.dp))
 
@@ -672,19 +811,16 @@ fun SliderSettingItem(
                     }, onValueChangeFinished = {
                         onValueChangeFinished(sliderState.value)
                     })
-                    Text("${value.roundToInt()}", Modifier.padding(16.dp))
+                    Text(
+                        "${value.roundToInt()}",
+                        Modifier.padding(16.dp),
+                        color = MaterialTheme.colorScheme.primary
+                    )
                 }
             }
         }
     }
 }
-
-//@Composable
-//fun SwitchSettingItem(title: String, label: String, icon: ImageVector) {
-//    Card {
-//
-//    }
-//}
 
 @Composable
 fun Profile(sharedPreferences: SharedPreferences) {

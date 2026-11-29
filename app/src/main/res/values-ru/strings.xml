@@ -1,0 +1,55 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Meshgram</string>
+    <string name="user">Пользователь</string>
+    <string name="message">Сообщение</string>
+    <string name="add">Добавить</string>
+    <string name="send">Отправить</string>
+    <string name="back_to_chats">Назад в чаты</string>
+    <string name="more">Ещё</string>
+    <string name="name">Имя</string>
+    <string name="username">Имя пользователя</string>
+    <string name="save_changes">Сохранить изменения</string>
+    <string name="enter_your_details_to_start_chatting">Введите свои данные для начала общения</string>
+    <string name="create_new_chat">Создать новый чат</string>
+    <string name="no_messages">Нет сообщений...</string>
+    <string name="please_grant_all_permissions">Пожалуйста, предоставьте все разрешения</string>
+    <string name="start_discoverable">Начало поиска</string>
+    <string name="tap_on_the_add_button_to_new_chat">Нажмите кнопку добавить, чтобы создать новый чат</string>
+    <string name="please_provide_permissions">Пожалуйста, предоставьте разрешения</string>
+    <string name="go_to_settings">Перейти в настройки</string>
+    <string name="clear_chat_history">Очистить историю чата</string>
+    <string name="delete_chat">Удалить чат</string>
+    <string name="all_chat_history_will_be_cleared">Вся история чата будет очищена</string>
+    <string name="clear_the_chat_history">Очистить историю чата?</string>
+    <string name="cancel">Отмена</string>
+    <string name="delete">Удалить</string>
+    <string name="delete_this_chat">Удалить этот чат?</string>
+    <string name="settings">Настройки</string>
+    <string name="search_chats">Поиск чатов...</string>
+    <string name="clean_search">Очистить поиск</string>
+    <string name="warning">Внимание</string>
+    <string name="you_re_a_participant_in_a_mesh_network">Вы участник Mesh-сети</string>
+    <string name="notifications_about_a_new_messages">Уведомления о новых сообщениях</string>
+    <string name="inbox_messages">Входящие сообщения</string>
+    <string name="chats">Чаты</string>
+    <string name="message_text_size">Размер текста сообщения</string>
+    <string name="message_card_corners">Закругление кароточки сообщения</string>
+    <string name="message_text_indentation">Отступы текста сообщения</string>
+    <string name="data">Данные</string>
+    <string name="clear_entire_chat_history">Очистить всю историю чатов</string>
+    <string name="delete_messages_from_all_chats">Удалить сообщения из всех чатов</string>
+    <string name="delete_all_messages_and_chats_on_the_device">Удалить все сообщения и чаты с устройства</string>
+    <string name="delete_all_chats">Удалить все чаты</string>
+    <string name="clear">Очистить</string>
+    <string name="appearance">Внешний вид</string>
+    <string name="language">Язык</string>
+    <string name="theme">Тема</string>
+    <string name="about">О приложении</string>
+    <string name="system">Системная</string>
+    <string name="light">Светлая</string>
+    <string name="dark">Темная</string>
+    <string name="ble_is_a_great_thing">BLE — отличная штука!</string>
+    <string name="yeah_i_agree">Да, согласен</string>
+
+</resources>

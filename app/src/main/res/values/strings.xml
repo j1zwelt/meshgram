@@ -33,7 +33,6 @@
     <string name="inbox_messages">Inbox messages</string>
     <string name="chats">Chats</string>
     <string name="message_text_size">Message text size</string>
-    <string name="message_card_size">Message card size</string>
     <string name="message_card_corners">Message card corners</string>
     <string name="message_text_indentation">Message text indentation</string>
     <string name="data">Data</string>
@@ -42,4 +41,13 @@
     <string name="delete_all_messages_and_chats_on_the_device">Delete all messages and chats on the device</string>
     <string name="delete_all_chats">Delete all chats</string>
     <string name="clear">Clear</string>
+    <string name="appearance">Appearance</string>
+    <string name="language">Language</string>
+    <string name="theme">Theme</string>
+    <string name="about">About</string>
+    <string name="system">System</string>
+    <string name="light">Light</string>
+    <string name="dark">Dark</string>
+    <string name="ble_is_a_great_thing">BLE is a great thing!</string>
+    <string name="yeah_i_agree">Yeah, I agree</string>
 </resources>

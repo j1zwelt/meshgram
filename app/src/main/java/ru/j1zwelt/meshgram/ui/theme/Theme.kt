@@ -1,15 +1,21 @@
 package ru.j1zwelt.meshgram.ui.theme
 
-import android.app.Activity
+import android.annotation.SuppressLint
+import android.app.LocaleManager
+import android.content.res.Configuration
 import android.os.Build
-import androidx.compose.foundation.isSystemInDarkTheme
+import android.os.LocaleList
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.darkColorScheme
 import androidx.compose.material3.dynamicDarkColorScheme
 import androidx.compose.material3.dynamicLightColorScheme
 import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.remember
 import androidx.compose.ui.platform.LocalContext
+import java.util.Locale
 
 private val DarkColorScheme = darkColorScheme(
     primary = Purple80,
@@ -33,10 +39,11 @@ private val LightColorScheme = lightColorScheme(
     */
 )
 
+@SuppressLint("LocalContextConfigurationRead")
 @Composable
 fun MeshgramTheme(
-    darkTheme: Boolean = isSystemInDarkTheme(),
-    // Dynamic color is available on Android 12+
+    darkTheme: Boolean,
+    languageCode: String?,
     dynamicColor: Boolean = true,
     content: @Composable () -> Unit
 ) {
@@ -50,9 +57,36 @@ fun MeshgramTheme(
         else -> LightColorScheme
     }
 
-    MaterialTheme(
-        colorScheme = colorScheme,
-        typography = Typography,
-        content = content
-    )
+    val context = LocalContext.current
+    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+        LaunchedEffect(languageCode) {
+            val code = languageCode ?: "en"
+            val localeManager = context.getSystemService(LocaleManager::class.java)
+            if (localeManager?.applicationLocales?.toLanguageTags() != code) {
+                localeManager?.applicationLocales = LocaleList.forLanguageTags(code)
+            }
+        }
+    }
+
+    val localizedContext = remember(languageCode, context) {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+            context
+        } else {
+            val code = languageCode ?: "en"
+            val locale = Locale.forLanguageTag(code)
+            Locale.setDefault(locale)
+            val config = Configuration(context.resources.configuration).apply {
+                setLocale(locale)
+            }
+            context.createConfigurationContext(config)
+        }
+    }
+
+    CompositionLocalProvider(LocalContext provides localizedContext) {
+        MaterialTheme(
+            colorScheme = colorScheme,
+            typography = Typography,
+            content = content
+        )
+    }
 }
