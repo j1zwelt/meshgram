@@ -8,6 +8,7 @@ import android.net.Uri
 import android.os.Build
 import android.os.Bundle
 import android.provider.Settings
+import android.util.Log
 import android.widget.ImageView
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -145,6 +146,7 @@ class MainActivity : androidx.activity.ComponentActivity() {
 
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
+        Log.d("MainActivity", "onNewIntent()")
         setIntent(intent)
         handleNotificationIntent()
     }
@@ -155,16 +157,6 @@ class MainActivity : androidx.activity.ComponentActivity() {
             viewModel.openChat(userName)
             intent.removeExtra("from_user_name")
         }
-    }
-
-    override fun onResume() {
-        super.onResume()
-        viewModel.isAppInFocus = true
-    }
-
-    override fun onPause() {
-        super.onPause()
-        viewModel.isAppInFocus = false
     }
 }
 
@@ -675,8 +667,8 @@ fun Chat(
                 TextButton(
                     onClick = {
                         showDeleteChatDialog = false
-                        viewModel.closeChat()
                         viewModel.deleteChat()
+                        viewModel.closeChat()
                     }) {
                     Text(stringResource(R.string.delete), color = MaterialTheme.colorScheme.error)
                 }

@@ -87,7 +87,7 @@ class MeshManager(private val context: Context, private val sharedPreferences: S
         }
 
         override fun onAdvertisingSetStopped(advertisingSet: AdvertisingSet?) {
-            Log.i("MeshManager", "onAdvertisingSetStopped()")
+            Log.d("MeshManager", "onAdvertisingSetStopped()")
         }
     }
 
@@ -151,7 +151,7 @@ class MeshManager(private val context: Context, private val sharedPreferences: S
 
     fun startScan() {
         if (!hasScanPermission()) {
-            Log.e("MeshManager", "startScan: Нет разрешения на сканирование")
+            Log.e("MeshManager", "startScan(): BLUETOOTH_SCAN")
             return
         }
 
@@ -183,7 +183,7 @@ class MeshManager(private val context: Context, private val sharedPreferences: S
 
     fun startAdvertising() {
         if (!hasAdvertisePermission()) {
-            Log.e("MeshManager", "startAdvertising(): Нет разрешения BLUETOOTH_ADVERTISE")
+            Log.e("MeshManager", "startAdvertising(): BLUETOOTH_ADVERTISE")
             return
         }
 
@@ -265,6 +265,7 @@ class MeshManager(private val context: Context, private val sharedPreferences: S
                 override fun onConnectionStateChange(
                     gatt: BluetoothGatt, status: Int, newState: Int
                 ) {
+                    Log.d("MeshManager", "onConnectionStateChange()")
                     if (newState == BluetoothProfile.STATE_CONNECTED) {
                         gatt.requestMtu(512)
                     } else if (newState == BluetoothProfile.STATE_DISCONNECTED) {
@@ -274,6 +275,7 @@ class MeshManager(private val context: Context, private val sharedPreferences: S
 
                 @RequiresPermission(Manifest.permission.BLUETOOTH_CONNECT)
                 override fun onMtuChanged(gatt: BluetoothGatt, mtu: Int, status: Int) {
+                    Log.d("MeshManager", "onMtuChanged()")
                     gatt.discoverServices()
                 }
 
@@ -281,13 +283,13 @@ class MeshManager(private val context: Context, private val sharedPreferences: S
                 @RequiresPermission(Manifest.permission.BLUETOOTH_CONNECT)
                 override fun onServicesDiscovered(gatt: BluetoothGatt, status: Int) {
                     val service = gatt.getService(meshUuid) ?: run {
-                        Log.e("MeshManager", "Сервис $meshUuid не найден!")
+                        Log.e("MeshManager", "onServicesDiscovered(): Сервис $meshUuid не найден!")
                         gatt.disconnect()
                         return
                     }
 
                     val characteristic = service.getCharacteristic(charUuid) ?: run {
-                        Log.e("MeshManager", "Характеристика $charUuid не найдена!")
+                        Log.e("MeshManager", "onServicesDiscovered(): Характеристика $charUuid не найдена!")
                         gatt.disconnect()
                         return
                     }
@@ -306,7 +308,7 @@ class MeshManager(private val context: Context, private val sharedPreferences: S
                 override fun onCharacteristicWrite(
                     gatt: BluetoothGatt, characteristic: BluetoothGattCharacteristic, status: Int
                 ) {
-                    Log.i("MeshManager", "Сообщение отправлено!")
+                    Log.d("MeshManager", "onCharacteristicWrite()")
                     gatt.disconnect()
                 }
             }

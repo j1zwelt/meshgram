@@ -2,35 +2,35 @@ package ru.j1zwelt.meshgram.view.model
 
 import android.app.Application
 import android.content.Context.MODE_PRIVATE
-import androidx.compose.runtime.MutableState
-import androidx.compose.runtime.mutableStateListOf
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.snapshots.SnapshotStateList
+import android.util.Log
+import androidx.core.content.edit
 import androidx.lifecycle.AndroidViewModel
+import androidx.lifecycle.DefaultLifecycleObserver
+import androidx.lifecycle.LifecycleOwner
+import androidx.lifecycle.ProcessLifecycleOwner
+import com.google.gson.Gson
 import ru.j1zwelt.meshgram.App
 import ru.j1zwelt.meshgram.model.Chat
 import ru.j1zwelt.meshgram.model.Chat.Companion.toChatsList
 import ru.j1zwelt.meshgram.model.Message
 
-class MeshViewModel(application: Application) : AndroidViewModel(application) {
+class MeshViewModel(application: Application) : AndroidViewModel(application),
+    DefaultLifecycleObserver {
     private val meshManager = (application as App).meshManager
+    private var sharedPreferences = application.getSharedPreferences("my_prefs", MODE_PRIVATE)
+
     val chats = meshManager.chats
     var isAppInFocus: Boolean
         get() = meshManager.isAppInFocus
         set(value) {
             meshManager.isAppInFocus = value
         }
-
-    init {
-        if (chats.isEmpty()) {
-            val sharedPreferences = application.getSharedPreferences("my_prefs", MODE_PRIVATE)
-            val savedChatsJson = sharedPreferences.getString("saved_chats", "")
-            chats.addAll(savedChatsJson.toChatsList())
-        }
-    }
-
     val currentChat: Chat?
         get() = chats.find { it.user.userName == meshManager.activeUserName }
+
+    init {
+        ProcessLifecycleOwner.get().lifecycle.addObserver(this)
+    }
 
     fun openChat(userName: String?) {
         meshManager.activeUserName = userName
@@ -51,5 +51,35 @@ class MeshViewModel(application: Application) : AndroidViewModel(application) {
     fun sendMessage(message: Message) {
         meshManager.sendMessage(message)
         currentChat?.messages?.add(message)
+    }
+
+    override fun onResume(owner: LifecycleOwner) {
+        super.onResume(owner)
+        Log.d("MeshViewModel", "onResume()")
+        isAppInFocus = true
+        if (chats.isEmpty()) loadChats()
+    }
+
+    override fun onPause(owner: LifecycleOwner) {
+        super.onPause(owner)
+        Log.d("MeshViewModel", "onPause()")
+        isAppInFocus = false
+        saveChats()
+    }
+
+    override fun onCleared() {
+        ProcessLifecycleOwner.get().lifecycle.removeObserver(this)
+    }
+
+    private fun loadChats() {
+        val savedChatsJson = sharedPreferences.getString("saved_chats", "")
+        chats.addAll(savedChatsJson.toChatsList())
+    }
+
+    private fun saveChats() {
+        sharedPreferences.edit {
+            val json = Gson().toJson(chats.toMutableList())
+            putString("saved_chats", json)
+        }
     }
 }

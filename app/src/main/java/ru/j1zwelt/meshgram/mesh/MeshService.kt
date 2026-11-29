@@ -16,7 +16,7 @@ class MeshService : android.app.Service() {
 
     override fun onCreate() {
         super.onCreate()
-        Log.i("MeshService", "onCreate()")
+        Log.d("MeshService", "onCreate()")
         meshManager.apply {
             startScan()
             startAdvertising()
@@ -25,7 +25,7 @@ class MeshService : android.app.Service() {
     }
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
-        Log.i("MeshService", "onStartCommand()")
+        Log.d("MeshService", "onStartCommand()")
         createNotificationChannel()
 
         val notification = NotificationCompat.Builder(this, CHANNEL_ID)
@@ -42,6 +42,7 @@ class MeshService : android.app.Service() {
 
     override fun onDestroy() {
         super.onDestroy()
+        Log.d("MeshService", "onDestroy()")
         meshManager.apply {
             stopScan()
             stopAdvertising()
