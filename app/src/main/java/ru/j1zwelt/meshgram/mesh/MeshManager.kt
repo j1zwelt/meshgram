@@ -343,10 +343,10 @@ class MeshManager(private val context: Context, private val sharedPreferences: S
     private fun createNotificationChannel() {
         val channel = NotificationChannel(
             CHANNEL_ID,
-            context.getString(R.string.inbox_messages),
+            context.getString(R.string.incoming_messages),
             NotificationManager.IMPORTANCE_HIGH
         ).apply {
-            description = context.getString(R.string.notifications_about_a_new_messages)
+            description = context.getString(R.string.notifications_about_new_messages)
         }
         val manager = context.getSystemService(NotificationManager::class.java)
         manager.createNotificationChannel(channel)

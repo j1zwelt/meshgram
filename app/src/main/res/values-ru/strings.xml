@@ -12,10 +12,10 @@
     <string name="save_changes">Сохранить изменения</string>
     <string name="enter_your_details_to_start_chatting">Введите свои данные для начала общения</string>
     <string name="create_new_chat">Создать новый чат</string>
-    <string name="no_messages">Нет сообщений...</string>
+    <string name="no_messages">Нет сообщений…</string>
     <string name="please_grant_all_permissions">Пожалуйста, предоставьте все разрешения</string>
-    <string name="start_discoverable">Начало поиска</string>
-    <string name="tap_on_the_add_button_to_new_chat">Нажмите кнопку добавить, чтобы создать новый чат</string>
+    <string name="start_discovery">Поиск устройств </string>
+    <string name="tap_the_add_button_to_start_a_new_chat">Нажмите кнопку «Добавить», чтобы создать новый чат</string>
     <string name="please_provide_permissions">Пожалуйста, предоставьте разрешения</string>
     <string name="go_to_settings">Перейти в настройки</string>
     <string name="clear_chat_history">Очистить историю чата</string>
@@ -26,16 +26,16 @@
     <string name="delete">Удалить</string>
     <string name="delete_this_chat">Удалить этот чат?</string>
     <string name="settings">Настройки</string>
-    <string name="search_chats">Поиск чатов...</string>
-    <string name="clean_search">Очистить поиск</string>
+    <string name="search_chats">Поиск чатов…</string>
+    <string name="clear_search">Очистить поиск</string>
     <string name="warning">Внимание</string>
     <string name="you_re_a_participant_in_a_mesh_network">Вы участник Mesh-сети</string>
-    <string name="notifications_about_a_new_messages">Уведомления о новых сообщениях</string>
-    <string name="inbox_messages">Входящие сообщения</string>
+    <string name="notifications_about_new_messages">Уведомления о новых сообщениях</string>
+    <string name="incoming_messages">Входящие сообщения</string>
     <string name="chats">Чаты</string>
     <string name="message_text_size">Размер текста сообщения</string>
-    <string name="message_card_corners">Закругление кароточки сообщения</string>
-    <string name="message_text_indentation">Отступы текста сообщения</string>
+    <string name="message_card_corners">Закругление карточки сообщения</string>
+    <string name="message_text_padding">Отступы текста сообщения</string>
     <string name="data">Данные</string>
     <string name="clear_entire_chat_history">Очистить всю историю чатов</string>
     <string name="delete_messages_from_all_chats">Удалить сообщения из всех чатов</string>
@@ -48,8 +48,7 @@
     <string name="about">О приложении</string>
     <string name="system">Системная</string>
     <string name="light">Светлая</string>
-    <string name="dark">Темная</string>
+    <string name="dark">Тёмная</string>
     <string name="ble_is_a_great_thing">BLE — отличная штука!</string>
     <string name="yeah_i_agree">Да, согласен</string>
-
 </resources>

@@ -327,7 +327,7 @@ fun Chats(
                         if (query.isNotEmpty()) {
                             IconButton(onClick = { query = "" }) {
                                 Icon(
-                                    Icons.Default.Close, stringResource(R.string.clean_search)
+                                    Icons.Default.Close, stringResource(R.string.clear_search)
                                 )
                             }
                         }
@@ -347,7 +347,7 @@ fun Chats(
 
             item {
                 Text(
-                    stringResource(R.string.tap_on_the_add_button_to_new_chat),
+                    stringResource(R.string.tap_the_add_button_to_start_a_new_chat),
                     Modifier.padding(16.dp),
                     style = MaterialTheme.typography.bodySmall
                 )
@@ -514,7 +514,7 @@ fun Settings(viewModel: MeshViewModel, sharedPreferences: SharedPreferences) {
                     })
 
                 SliderSettingItem(
-                    stringResource(R.string.message_text_indentation),
+                    stringResource(R.string.message_text_padding),
                     Icons.Default.CropFree,
                     messageTextIndentation,
                     4f..16f,
