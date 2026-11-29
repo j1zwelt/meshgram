@@ -52,8 +52,11 @@ import androidx.compose.material.icons.automirrored.filled.Chat
 import androidx.compose.material.icons.automirrored.filled.Send
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Close
+import androidx.compose.material.icons.filled.CropFree
+import androidx.compose.material.icons.filled.FormatSize
 import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material.icons.filled.Person
+import androidx.compose.material.icons.filled.RoundedCorner
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material.icons.filled.Warning
@@ -71,6 +74,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Slider
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.SnackbarResult
@@ -79,10 +83,12 @@ import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.adaptive.navigationsuite.NavigationSuiteScaffold
 import androidx.compose.material3.rememberModalBottomSheetState
+import androidx.compose.material3.rememberSliderState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -99,6 +105,7 @@ import androidx.compose.ui.text.PlatformTextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.viewinterop.AndroidView
@@ -114,6 +121,7 @@ import ru.j1zwelt.meshgram.model.User
 import ru.j1zwelt.meshgram.model.User.Companion.toUser
 import ru.j1zwelt.meshgram.ui.theme.MeshgramTheme
 import ru.j1zwelt.meshgram.view.model.MeshViewModel
+import kotlin.math.roundToInt
 
 class MainActivity : androidx.activity.ComponentActivity() {
     private val viewModel: MeshViewModel by viewModels()
@@ -210,10 +218,10 @@ fun MeshgramApp(
             AppDestinations.entries.forEach {
                 item(
                     icon = {
-                    Icon(
-                        it.icon, it.label
-                    )
-                },
+                        Icon(
+                            it.icon, it.label
+                        )
+                    },
                     label = { Text(it.label) },
                     selected = it == currentDestination,
                     onClick = { currentDestination = it })
@@ -259,8 +267,9 @@ enum class AppDestinations(
     val label: String,
     val icon: ImageVector,
 ) {
-    CHATS("Chats", Icons.AutoMirrored.Filled.Chat),
-    SETTINGS("Settings", Icons.Default.Settings),
+    CHATS("Chats", Icons.AutoMirrored.Filled.Chat), SETTINGS(
+        "Settings", Icons.Default.Settings
+    ),
     PROFILE("Profile", Icons.Default.Person)
 }
 
@@ -455,7 +464,138 @@ fun AddChat(
 
 @Composable
 fun Settings(sharedPreferences: SharedPreferences) {
+    val textSize = sharedPreferences.getFloat("messageTextSize", 16f)
+    val cardCorners = sharedPreferences.getFloat("messageCardCorners", 16f)
+    val textIndentation = sharedPreferences.getFloat("messageTextIndentation", 16f)
 
+    var messageTextSize by remember { mutableFloatStateOf(textSize) }
+    var messageCardCorners by remember { mutableFloatStateOf(cardCorners) }
+    var messageTextIndentation by remember { mutableFloatStateOf(textIndentation) }
+
+    Scaffold(
+        topBar = {
+            TopAppBar({ Text(stringResource(R.string.settings)) })
+        }) { innerPadding ->
+        LazyColumn(
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(innerPadding)
+        ) {
+            item { SettingsTitle(stringResource(R.string.chats)) }
+
+            item {
+                SliderSettingItem(
+                    stringResource(R.string.message_text_size),
+                    Icons.Default.FormatSize,
+                    messageTextSize,
+                    12f..30f,
+                    { messageTextSize = it },
+                    {
+                        sharedPreferences.edit {
+                            putFloat("messageTextSize", messageTextSize)
+                        }
+                    })
+
+                SliderSettingItem(
+                    stringResource(R.string.message_text_indentation),
+                    Icons.Default.CropFree,
+                    messageTextIndentation,
+                    4f..16f,
+                    { messageTextIndentation = it },
+                    {
+                        sharedPreferences.edit {
+                            putFloat("messageTextIndentation", messageTextIndentation)
+                        }
+                    }
+                )
+            }
+
+            items(
+                listOf(
+                    Message("BLE is a great thing!", false, User("Sam", "@sam_boy")),
+                    Message("Yeah, I agree", true, User("Artur", "@j1zwelt"))
+                )
+            ) { MessageItem(it, messageTextSize.sp, messageCardCorners.dp, messageTextIndentation.dp) }
+
+            item {
+                SliderSettingItem(
+                    stringResource(R.string.message_card_corners),
+                    Icons.Default.RoundedCorner,
+                    messageCardCorners,
+                    0f..36f,
+                    { messageCardCorners = it },
+                    {
+                        sharedPreferences.edit {
+                            putFloat("messageCardCorners", messageCardCorners)
+                        }
+                    }
+                )
+            }
+        }
+    }
+}
+
+@Composable
+fun SettingsTitle(title: String) {
+    Text(
+        title,
+        Modifier.padding(16.dp, 8.dp),
+        MaterialTheme.colorScheme.primary,
+        style = MaterialTheme.typography.titleMedium
+    )
+}
+
+@Composable
+fun SwitchSettingItem(
+    setting: String, title: String, label: String, icon: ImageVector, onChangedValue: () -> Unit
+) {
+    Card {
+
+    }
+}
+
+@Composable
+fun SliderSettingItem(
+    title: String,
+    icon: ImageVector,
+    defaultValue: Float,
+    trackRange: ClosedFloatingPointRange<Float>,
+    onChangeValue: (value: Float) -> Unit,
+    onValueChangeFinished: (value: Float) -> Unit
+) {
+    val sliderState = rememberSliderState(
+        defaultValue, (trackRange.endInclusive - trackRange.start - 1).toInt(), trackRange
+    )
+
+    Card(Modifier.padding(horizontal = 16.dp, vertical = 4.dp)) {
+        Row(
+            Modifier
+                .fillMaxWidth()
+                .padding(8.dp), verticalAlignment = Alignment.CenterVertically
+        ) {
+            Icon(icon, title, Modifier.padding(16.dp))
+
+            Column(Modifier.weight(1f)) {
+                Text(
+                    title,
+                    maxLines = 1,
+                    style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.SemiBold),
+                    color = MaterialTheme.colorScheme.onSurface
+                )
+
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    val value = sliderState.value
+                    Slider(sliderState, modifier = Modifier.weight(1f), onValueChange = {
+                        sliderState.value = it
+                        onChangeValue(it)
+                    }, onValueChangeFinished = {
+                        onValueChangeFinished(sliderState.value)
+                    })
+                    Text("${value.roundToInt()}", Modifier.padding(16.dp))
+                }
+            }
+        }
+    }
 }
 
 @Composable
@@ -587,8 +727,11 @@ fun Chat(
                     reverseLayout = true,
                     verticalArrangement = Arrangement.Bottom
                 ) {
+                    val textSize = sharedPreferences.getFloat("messageTextSize", 16f)
+                    val cardCorners = sharedPreferences.getFloat("messageCardCorners", 16f)
+                    val textIndentation = sharedPreferences.getFloat("messageTextIndentation", 16f)
                     items(chat.messages.asReversed()) {
-                        MessageItem(it)
+                        MessageItem(it, textSize.sp, cardCorners.dp, textIndentation.dp)
                     }
                 }
             }
@@ -623,7 +766,7 @@ fun Chat(
                         textMessage = ""
                     },
                     Modifier.background(MaterialTheme.colorScheme.primary, CircleShape),
-                    enabled = textMessage.isNotEmpty()
+                    textMessage.isNotEmpty()
                 ) {
                     Icon(
                         Icons.AutoMirrored.Filled.Send,
@@ -647,7 +790,9 @@ fun Chat(
                         showDeleteHistoryDialog = false
                         viewModel.clearChatHistory()
                     }) {
-                    Text(stringResource(R.string.delete), color = MaterialTheme.colorScheme.error)
+                    Text(
+                        stringResource(R.string.delete), color = MaterialTheme.colorScheme.error
+                    )
                 }
             },
             dismissButton = {
@@ -670,7 +815,9 @@ fun Chat(
                         viewModel.deleteChat()
                         viewModel.closeChat()
                     }) {
-                    Text(stringResource(R.string.delete), color = MaterialTheme.colorScheme.error)
+                    Text(
+                        stringResource(R.string.delete), color = MaterialTheme.colorScheme.error
+                    )
                 }
             },
             dismissButton = {
@@ -686,23 +833,28 @@ fun Chat(
 }
 
 @Composable
-fun MessageItem(message: Message) {
+fun MessageItem(
+    message: Message,
+    textSize: TextUnit,
+    cardCorners: Dp,
+    textIndentation: Dp
+) {
     Box(Modifier.fillMaxWidth()) {
         Card(
             Modifier
                 .align(if (message.isFromMe) Alignment.CenterEnd else Alignment.CenterStart)
                 .padding(16.dp, 4.dp)
                 .widthIn(max = 300.dp),
-            shape = RoundedCornerShape(16.dp),
+            shape = RoundedCornerShape(cardCorners),
             colors = CardDefaults.cardColors(
                 MaterialTheme.colorScheme.onSurfaceVariant.copy(if (message.isFromMe) 0.15f else 0.2f)
             )
         ) {
             Column(
-                Modifier.padding(16.dp),
+                Modifier.padding(textIndentation),
                 horizontalAlignment = if (message.isFromMe) Alignment.End else Alignment.Start
             ) {
-                Text(message.text)
+                Text(message.text, fontSize = textSize)
                 Text(
                     message.time.toFormattedTime(),
                     style = MaterialTheme.typography.bodySmall,

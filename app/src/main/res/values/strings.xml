@@ -31,4 +31,9 @@
     <string name="you_re_a_participant_in_a_mesh_network">You\'re a participant in a mesh network</string>
     <string name="notifications_about_a_new_messages">Notifications about a new messages</string>
     <string name="inbox_messages">Inbox messages</string>
+    <string name="chats">Chats</string>
+    <string name="message_text_size">Message text size</string>
+    <string name="message_card_size">Message card size</string>
+    <string name="message_card_corners">Message card corners</string>
+    <string name="message_text_indentation">Message text indentation</string>
 </resources>
