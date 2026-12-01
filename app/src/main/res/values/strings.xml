@@ -64,4 +64,5 @@
     <string name="the_selected_chats_will_be_permanently_deleted">The selected chats will be permanently deleted</string>
     <string name="pin">Pin</string>
     <string name="unpin">Unpin</string>
+    <string name="open_chat_after_creation">Open chat after creation</string>
 </resources>

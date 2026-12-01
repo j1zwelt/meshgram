@@ -53,6 +53,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.automirrored.filled.Chat
+import androidx.compose.material.icons.automirrored.filled.OpenInNew
 import androidx.compose.material.icons.automirrored.filled.Send
 import androidx.compose.material.icons.automirrored.filled.VolumeOff
 import androidx.compose.material.icons.automirrored.filled.VolumeUp
@@ -94,6 +95,7 @@ import androidx.compose.material3.Slider
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.SnackbarResult
+import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
@@ -254,7 +256,7 @@ fun MeshgramApp(
         }) {
         when (currentDestination) {
             AppDestinations.CHATS -> {
-                Chats(viewModel, snackbarState)
+                Chats(viewModel, sharedPreferences, snackbarState)
             }
 
             AppDestinations.SETTINGS -> {
@@ -304,7 +306,11 @@ private fun Context.startMeshService() {
 }
 
 @Composable
-fun Chats(viewModel: MeshViewModel, snackbarState: SnackbarHostState) {
+fun Chats(
+    viewModel: MeshViewModel,
+    sharedPreferences: SharedPreferences,
+    snackbarState: SnackbarHostState
+) {
     val focusManager = LocalFocusManager.current
     var showAddChatDialog by remember { mutableStateOf(false) }
 
@@ -466,7 +472,7 @@ fun Chats(viewModel: MeshViewModel, snackbarState: SnackbarHostState) {
             })
     }
 
-    if (showAddChatDialog) AddChat(viewModel.chats, {
+    if (showAddChatDialog) AddChat(viewModel.chats, sharedPreferences, {
         showAddChatDialog = false
     }, {
         focusManager.clearFocus()
@@ -566,7 +572,10 @@ fun ChatItem(
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun AddChat(
-    chats: SnapshotStateList<Chat>, onDismiss: () -> Unit, onOpenChat: (chat: Chat) -> Unit
+    chats: SnapshotStateList<Chat>,
+    sharedPreferences: SharedPreferences,
+    onDismiss: () -> Unit,
+    onOpenChat: (chat: Chat) -> Unit
 ) {
     var userName by remember { mutableStateOf("") }
     var isError by remember { mutableStateOf(false) }
@@ -604,6 +613,7 @@ fun AddChat(
 
             Button(
                 {
+                    val autoOpening = sharedPreferences.getBoolean("autoOpening", true)
                     val userName = userName.replace("@", "").trim()
                     val isAlreadyExists = chats.any { existingChat ->
                         existingChat.user.userName.equals(userName, ignoreCase = true)
@@ -612,7 +622,7 @@ fun AddChat(
                         val chat = Chat(User(null, userName))
                         chats.add(chat)
                         onDismiss()
-                        onOpenChat(chat)
+                        if (autoOpening) onOpenChat(chat)
                     } else isError = true
                 }, Modifier.fillMaxWidth(), enabled = userName.isNotEmpty()
             ) {
@@ -627,10 +637,12 @@ fun Settings(viewModel: MeshViewModel, sharedPreferences: SharedPreferences) {
     val textSize = sharedPreferences.getFloat("messageTextSize", 16f)
     val cardCorners = sharedPreferences.getFloat("messageCardCorners", 16f)
     val textIndentation = sharedPreferences.getFloat("messageTextIndentation", 16f)
+    val autoOpening = sharedPreferences.getBoolean("autoOpening", true)
 
     var messageTextSize by remember { mutableFloatStateOf(textSize) }
     var messageCardCorners by remember { mutableFloatStateOf(cardCorners) }
     var messageTextIndentation by remember { mutableFloatStateOf(textIndentation) }
+    var isAutoOpening by remember { mutableStateOf(autoOpening) }
 
     var showClearHistoryDialog by remember { mutableStateOf(false) }
     var showDeleteChatsDialog by remember { mutableStateOf(false) }
@@ -695,6 +707,17 @@ fun Settings(viewModel: MeshViewModel, sharedPreferences: SharedPreferences) {
                             putFloat("messageCardCorners", messageCardCorners)
                         }
                     })
+
+                SwitchSettingItem(
+                    stringResource(R.string.open_chat_after_creation),
+                    Icons.AutoMirrored.Filled.OpenInNew,
+                    isAutoOpening
+                ) {
+                    isAutoOpening = it
+                    sharedPreferences.edit {
+                        putBoolean("autoOpening", it)
+                    }
+                }
             }
 
             item { SettingsTitle(stringResource(R.string.data)) }
@@ -856,6 +879,34 @@ fun ActionSettingItem(title: String, label: String, icon: ImageVector, onClick: 
                 Text(
                     label, maxLines = 1, style = MaterialTheme.typography.labelMedium
                 )
+            }
+        }
+    }
+}
+
+@Composable
+fun SwitchSettingItem(
+    title: String, icon: ImageVector, checked: Boolean, onCheckedChange: (Boolean) -> Unit
+) {
+    Card(Modifier.padding(16.dp, 4.dp)) {
+        Row(
+            Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically
+        ) {
+            Icon(icon, title, Modifier.padding(16.dp))
+
+            Row(
+                Modifier
+                    .fillMaxWidth()
+                    .padding(end = 16.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Text(
+                    title, Modifier
+                        .weight(1f)
+                        .padding(end = 8.dp), maxLines = 1
+                )
+
+                Switch(checked, onCheckedChange)
             }
         }
     }
