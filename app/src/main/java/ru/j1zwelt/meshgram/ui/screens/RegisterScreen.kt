@@ -22,6 +22,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
 import ru.j1zwelt.meshgram.R
@@ -56,7 +57,8 @@ fun RegisterScreen(onSaveProfile: (json: User) -> Unit) {
 
             Text(
                 stringResource(R.string.enter_your_details_to_start_chatting),
-                style = MaterialTheme.typography.titleMedium
+                style = MaterialTheme.typography.titleMedium,
+                textAlign = TextAlign.Center
             )
 
             Spacer(Modifier.height(16.dp))
