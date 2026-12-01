@@ -29,6 +29,7 @@ import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -53,22 +54,27 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.automirrored.filled.Chat
 import androidx.compose.material.icons.automirrored.filled.Send
+import androidx.compose.material.icons.automirrored.filled.VolumeOff
+import androidx.compose.material.icons.automirrored.filled.VolumeUp
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Android
+import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.ClearAll
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.ColorLens
 import androidx.compose.material.icons.filled.CropFree
+import androidx.compose.material.icons.filled.Delete
+import androidx.compose.material.icons.filled.DeleteForever
 import androidx.compose.material.icons.filled.DeleteSweep
 import androidx.compose.material.icons.filled.FormatSize
 import androidx.compose.material.icons.filled.Language
 import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material.icons.filled.Person
+import androidx.compose.material.icons.filled.PushPin
 import androidx.compose.material.icons.filled.RoundedCorner
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material.icons.filled.TouchApp
-import androidx.compose.material.icons.filled.Warning
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
@@ -106,6 +112,8 @@ import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshots.SnapshotStateList
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalFocusManager
@@ -164,7 +172,7 @@ class MainActivity : androidx.activity.ComponentActivity() {
 
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
-        Log.d("MainActivity", "onNewIntent()")
+        Log.d("MainActivityUI", "onNewIntent()")
         setIntent(intent)
         handleNotificationIntent()
     }
@@ -296,11 +304,14 @@ private fun Context.startMeshService() {
 }
 
 @Composable
-fun Chats(
-    viewModel: MeshViewModel, snackbarState: SnackbarHostState
-) {
+fun Chats(viewModel: MeshViewModel, snackbarState: SnackbarHostState) {
     val focusManager = LocalFocusManager.current
     var showAddChatDialog by remember { mutableStateOf(false) }
+
+    var expanded by remember { mutableStateOf(false) }
+    var showDeleteChatsDialog by remember { mutableStateOf(false) }
+    var showMuteChatsDialog by remember { mutableStateOf(false) }
+
     var query by remember { mutableStateOf("") }
     val filteredChats by remember {
         derivedStateOf {
@@ -309,7 +320,51 @@ fun Chats(
     }
 
     Scaffold(snackbarHost = { SnackbarHost(snackbarState) }, topBar = {
-        TopAppBar({ Text(stringResource(R.string.app_name)) })
+        if (viewModel.selectedChats.isEmpty()) {
+            TopAppBar({ Text(stringResource(R.string.app_name)) })
+        } else {
+            TopAppBar({}, navigationIcon = {
+                IconButton({
+                    viewModel.selectedChats.clear()
+                }) {
+                    Icon(Icons.Default.Close, stringResource(R.string.cancel))
+                }
+            }, actions = {
+                val chatsIsMute = viewModel.selectedChats.any { it.isMute }
+                val chatsIsPinned = viewModel.selectedChats.any { it.isPinned }
+
+                IconButton({
+                    if (!chatsIsMute) showMuteChatsDialog = true
+                    else {
+                        viewModel.selectedChats.forEach { it.isMute = false }
+                        viewModel.selectedChats.clear()
+                    }
+                }) {
+                    Icon(
+                        if (!chatsIsMute) Icons.AutoMirrored.Filled.VolumeOff else Icons.AutoMirrored.Filled.VolumeUp,
+                        stringResource(R.string.mute_on)
+                    )
+                }
+
+                IconButton({ showDeleteChatsDialog = true }) {
+                    Icon(Icons.Default.Delete, stringResource(R.string.delete))
+                }
+
+                IconButton({ expanded = !expanded }) {
+                    Icon(Icons.Default.MoreVert, stringResource(R.string.more))
+                }
+
+                DropdownMenu(expanded, { expanded = false }) {
+                    DropdownMenuItem({
+                        Text(stringResource(if (!chatsIsPinned) R.string.pin else R.string.unpin))
+                    }, {
+                        viewModel.selectedChats.forEach { it.isPinned = !chatsIsPinned }
+                        viewModel.selectedChats.clear()
+                        expanded = false
+                    })
+                }
+            })
+        }
     }, floatingActionButton = {
         FloatingActionButton({
             showAddChatDialog = true
@@ -324,7 +379,7 @@ fun Chats(
                     onValueChange = { query = it },
                     modifier = Modifier
                         .fillMaxWidth()
-                        .padding(horizontal = 16.dp),
+                        .padding(start = 16.dp, end = 16.dp, bottom = 8.dp),
                     placeholder = { Text(stringResource(R.string.search_chats)) },
                     leadingIcon = {
                         Icon(
@@ -346,7 +401,7 @@ fun Chats(
             }
 
             items(filteredChats) {
-                ChatItem(it) {
+                ChatItem(it, viewModel.selectedChats, Modifier.animateItem()) {
                     focusManager.clearFocus()
                     viewModel.openChat(it.user.userName)
                     query = ""
@@ -356,11 +411,59 @@ fun Chats(
             item {
                 Text(
                     stringResource(R.string.tap_the_add_button_to_start_a_new_chat),
-                    Modifier.padding(16.dp),
+                    Modifier
+                        .padding(16.dp)
+                        .animateItem(),
                     style = MaterialTheme.typography.bodySmall
                 )
             }
         }
+    }
+
+    if (showMuteChatsDialog) {
+        AlertDialog(
+            onDismissRequest = { showMuteChatsDialog = false },
+            icon = { Icon(Icons.AutoMirrored.Filled.VolumeOff, stringResource(R.string.mute_on)) },
+            title = { Text(stringResource(R.string.mute_selected_chats)) },
+            text = { Text(stringResource(R.string.you_will_not_receive_notifications_from_the_selected_chats)) },
+            confirmButton = {
+                TextButton({
+                    viewModel.selectedChats.forEach { it.isMute = true }
+                    viewModel.selectedChats.clear()
+                    showMuteChatsDialog = false
+                }) {
+                    Text(stringResource(R.string.mute))
+                }
+            },
+            dismissButton = {
+                TextButton({ showMuteChatsDialog = false }) {
+                    Text(stringResource(R.string.cancel))
+                }
+            })
+    }
+
+    if (showDeleteChatsDialog) {
+        AlertDialog(
+            onDismissRequest = { showDeleteChatsDialog = false },
+            icon = { Icon(Icons.Default.DeleteForever, stringResource(R.string.delete)) },
+            title = { Text(stringResource(R.string.delete_selected_chats)) },
+            text = { Text(stringResource(R.string.the_selected_chats_will_be_permanently_deleted)) },
+            confirmButton = {
+                TextButton({
+                    viewModel.chats.removeAll(viewModel.selectedChats)
+                    viewModel.selectedChats.clear()
+                    showDeleteChatsDialog = false
+                }) {
+                    Text(
+                        stringResource(R.string.delete), color = MaterialTheme.colorScheme.error
+                    )
+                }
+            },
+            dismissButton = {
+                TextButton({ showDeleteChatsDialog = false }) {
+                    Text(stringResource(R.string.cancel))
+                }
+            })
     }
 
     if (showAddChatDialog) AddChat(viewModel.chats, {
@@ -373,15 +476,38 @@ fun Chats(
 }
 
 @Composable
-fun ChatItem(chat: Chat, onClick: () -> Unit) {
+fun ChatItem(
+    chat: Chat, selectedChats: SnapshotStateList<Chat>, modifier: Modifier, onChatClick: () -> Unit
+) {
+    val isSelected = chat in selectedChats
+
     Row(
-        Modifier
+        modifier
             .fillMaxWidth()
-            .clickable(onClick = onClick)
-            .padding(16.dp),
-        verticalAlignment = Alignment.CenterVertically
+            .background(if (isSelected) MaterialTheme.colorScheme.surfaceContainerHighest else Color.Transparent)
+            .combinedClickable(onClick = {
+                if (selectedChats.isNotEmpty()) {
+                    if (!isSelected) selectedChats.add(chat)
+                    else selectedChats.remove(chat)
+                } else onChatClick()
+            }, onLongClick = {
+                if (!isSelected) selectedChats.add(chat)
+            })
+            .padding(16.dp), verticalAlignment = Alignment.CenterVertically
     ) {
-        UserImage(chat.user.name ?: chat.user.userName ?: "", 48.dp)
+        Box(
+            Modifier
+                .size(48.dp)
+                .clip(CircleShape)
+                .background(MaterialTheme.colorScheme.primaryContainer, CircleShape)
+                .clickable(onClick = {
+                    if (!isSelected) selectedChats.add(chat)
+                    else selectedChats.remove(chat)
+                }), Alignment.Center
+        ) {
+            if (!isSelected) UserImage(chat.user.name ?: chat.user.userName ?: "", 48.dp)
+            else Icon(Icons.Default.Check, stringResource(R.string.selected))
+        }
 
         Spacer(Modifier.width(16.dp))
 
@@ -389,19 +515,39 @@ fun ChatItem(chat: Chat, onClick: () -> Unit) {
             Row(
                 Modifier.fillMaxWidth(), Arrangement.SpaceBetween, Alignment.CenterVertically
             ) {
-                Text(
-                    chat.user.name ?: "@${chat.user.userName}",
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                    style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.SemiBold),
-                    color = MaterialTheme.colorScheme.onSurface
-                )
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Text(
+                        chat.user.name ?: "@${chat.user.userName}",
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                        style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.SemiBold),
+                        color = MaterialTheme.colorScheme.onSurface
+                    )
 
-                Text(
-                    chat.messages.lastOrNull()?.time?.toFormattedTime() ?: "",
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant.copy(0.5f)
-                )
+                    if (chat.isMute) Icon(
+                        Icons.AutoMirrored.Filled.VolumeOff,
+                        stringResource(R.string.mute_on),
+                        Modifier.size(16.dp)
+                    )
+                }
+
+                Card(
+                    colors = CardDefaults.cardColors(if (chat.isPinned) Color.Unspecified else Color.Transparent)
+                ) {
+                    Row(Modifier.padding(4.dp), verticalAlignment = Alignment.CenterVertically) {
+                        if (chat.isPinned) Icon(
+                            Icons.Default.PushPin,
+                            stringResource(R.string.pin_chat),
+                            Modifier.size(14.dp)
+                        )
+
+                        Text(
+                            chat.messages.lastOrNull()?.time?.toFormattedTime() ?: "",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant.copy(0.5f)
+                        )
+                    }
+                }
             }
 
             Spacer(Modifier.height(4.dp))
@@ -639,14 +785,14 @@ fun Settings(viewModel: MeshViewModel, sharedPreferences: SharedPreferences) {
     if (showClearHistoryDialog) {
         AlertDialog(
             onDismissRequest = { showClearHistoryDialog = false },
-            icon = { Icon(Icons.Default.Warning, stringResource(R.string.warning)) },
+            icon = { Icon(Icons.Default.ClearAll, stringResource(R.string.clear)) },
             title = { Text(stringResource(R.string.clear_entire_chat_history)) },
             text = { Text(stringResource(R.string.delete_messages_from_all_chats)) },
             confirmButton = {
                 TextButton(
-                    onClick = {
-                        showClearHistoryDialog = false
+                    {
                         viewModel.chats.forEach { it.messages.clear() }
+                        showClearHistoryDialog = false
                     }) {
                     Text(
                         stringResource(R.string.clear), color = MaterialTheme.colorScheme.error
@@ -654,7 +800,7 @@ fun Settings(viewModel: MeshViewModel, sharedPreferences: SharedPreferences) {
                 }
             },
             dismissButton = {
-                TextButton(onClick = { showClearHistoryDialog = false }) {
+                TextButton({ showClearHistoryDialog = false }) {
                     Text(stringResource(R.string.cancel))
                 }
             })
@@ -663,22 +809,21 @@ fun Settings(viewModel: MeshViewModel, sharedPreferences: SharedPreferences) {
     if (showDeleteChatsDialog) {
         AlertDialog(
             onDismissRequest = { showDeleteChatsDialog = false },
-            icon = { Icon(Icons.Default.Warning, stringResource(R.string.warning)) },
+            icon = { Icon(Icons.Default.DeleteForever, stringResource(R.string.delete)) },
             title = { Text(stringResource(R.string.delete_all_chats)) },
             text = { Text(stringResource(R.string.delete_all_messages_and_chats_on_the_device)) },
             confirmButton = {
-                TextButton(
-                    onClick = {
-                        showDeleteChatsDialog = false
-                        viewModel.chats.clear()
-                    }) {
+                TextButton({
+                    viewModel.chats.clear()
+                    showDeleteChatsDialog = false
+                }) {
                     Text(
                         stringResource(R.string.delete), color = MaterialTheme.colorScheme.error
                     )
                 }
             },
             dismissButton = {
-                TextButton(onClick = { showDeleteChatsDialog = false }) {
+                TextButton({ showDeleteChatsDialog = false }) {
                     Text(stringResource(R.string.cancel))
                 }
             })
@@ -773,8 +918,8 @@ fun ChoiceSettingItem(
                 }
             }
         }, confirmButton = {
-            TextButton(onClick = { showDialog = false }) {
-                Text("Отмена")
+            TextButton({ showDialog = false }) {
+                Text(stringResource(R.string.cancel))
             }
         })
     }
@@ -906,36 +1051,43 @@ fun Chat(
 
     Scaffold(
         topBar = {
-            TopAppBar({ Text(chat.user.name ?: "@${chat.user.userName}") }, actions = {
-                IconButton(onClick = {
-                    expanded = !expanded
-                }) {
-                    Icon(
-                        Icons.Default.MoreVert, stringResource(R.string.more)
-                    )
-                }
-
-                DropdownMenu(
-                    expanded = expanded, onDismissRequest = { expanded = false }) {
-                    DropdownMenuItem(
-                        text = { Text(stringResource(R.string.clear_chat_history)) },
-                        onClick = {
-                            showClearHistoryDialog = true
-                            expanded = false
-                        })
-
-                    DropdownMenuItem(
-                        text = { Text(stringResource(R.string.delete_chat)) },
-                        onClick = {
-                            showDeleteChatDialog = true
-                            expanded = false
-                        })
-                }
-            }, navigationIcon = {
-                IconButton(onClick = { viewModel.closeChat() }) {
+            TopAppBar({ Text(chat.user.name ?: "@${chat.user.userName}") }, navigationIcon = {
+                IconButton({ viewModel.closeChat() }) {
                     Icon(
                         Icons.AutoMirrored.Filled.ArrowBack, stringResource(R.string.back_to_chats)
                     )
+                }
+            }, actions = {
+                IconButton({
+                    expanded = !expanded
+                }) {
+                    Icon(Icons.Default.MoreVert, stringResource(R.string.more))
+                }
+
+                DropdownMenu(expanded, { expanded = false }) {
+                    DropdownMenuItem({
+                        Text(stringResource(if (chat.isMute) R.string.mute_off else R.string.mute_on))
+                    }, {
+                        chat.isMute = !chat.isMute
+                        expanded = false
+                    })
+
+                    DropdownMenuItem({
+                        Text(stringResource(if (chat.isPinned) R.string.unpin_chat else R.string.pin_chat))
+                    }, {
+                        chat.isPinned = !chat.isPinned
+                        expanded = false
+                    })
+
+                    DropdownMenuItem({ Text(stringResource(R.string.clear_chat_history)) }, {
+                        showClearHistoryDialog = true
+                        expanded = false
+                    })
+
+                    DropdownMenuItem({ Text(stringResource(R.string.delete_chat)) }, {
+                        showDeleteChatDialog = true
+                        expanded = false
+                    })
                 }
             })
         }) { innerPadding ->
@@ -947,8 +1099,8 @@ fun Chat(
         ) {
             Box(Modifier.weight(1f)) {
                 LazyColumn(
-                    state = listState,
-                    modifier = Modifier.fillMaxSize(),
+                    Modifier.fillMaxSize(),
+                    listState,
                     reverseLayout = true,
                     verticalArrangement = Arrangement.Bottom
                 ) {
@@ -969,7 +1121,7 @@ fun Chat(
             ) {
                 OutlinedTextField(
                     textMessage,
-                    onValueChange = { textMessage = it },
+                    { textMessage = it },
                     textStyle = MaterialTheme.typography.bodyLarge.copy(
                         color = MaterialTheme.colorScheme.onSurface,
                         lineHeight = 20.sp,
@@ -1006,14 +1158,14 @@ fun Chat(
     if (showClearHistoryDialog) {
         AlertDialog(
             onDismissRequest = { showClearHistoryDialog = false },
-            icon = { Icon(Icons.Default.Warning, stringResource(R.string.warning)) },
+            icon = { Icon(Icons.Default.ClearAll, stringResource(R.string.clear)) },
             title = { Text(stringResource(R.string.clear_the_chat_history)) },
             text = { Text(stringResource(R.string.all_chat_history_will_be_cleared)) },
             confirmButton = {
                 TextButton(
-                    onClick = {
-                        showClearHistoryDialog = false
+                    {
                         viewModel.clearChatHistory()
+                        showClearHistoryDialog = false
                     }) {
                     Text(
                         stringResource(R.string.clear), color = MaterialTheme.colorScheme.error
@@ -1021,7 +1173,7 @@ fun Chat(
                 }
             },
             dismissButton = {
-                TextButton(onClick = { showClearHistoryDialog = false }) {
+                TextButton({ showClearHistoryDialog = false }) {
                     Text(stringResource(R.string.cancel))
                 }
             })
@@ -1030,23 +1182,22 @@ fun Chat(
     if (showDeleteChatDialog) {
         AlertDialog(
             onDismissRequest = { showDeleteChatDialog = false },
-            icon = { Icon(Icons.Default.Warning, stringResource(R.string.warning)) },
+            icon = { Icon(Icons.Default.DeleteForever, stringResource(R.string.delete)) },
             title = { Text(stringResource(R.string.delete_this_chat)) },
             text = { Text(stringResource(R.string.all_chat_history_will_be_cleared)) },
             confirmButton = {
-                TextButton(
-                    onClick = {
-                        showDeleteChatDialog = false
-                        viewModel.deleteChat()
-                        viewModel.closeChat()
-                    }) {
+                TextButton({
+                    viewModel.deleteChat()
+                    viewModel.closeChat()
+                    showDeleteChatDialog = false
+                }) {
                     Text(
                         stringResource(R.string.delete), color = MaterialTheme.colorScheme.error
                     )
                 }
             },
             dismissButton = {
-                TextButton(onClick = { showDeleteChatDialog = false }) {
+                TextButton({ showDeleteChatDialog = false }) {
                     Text(stringResource(R.string.cancel))
                 }
             })
@@ -1185,7 +1336,7 @@ fun filteringChats(query: String, chats: List<Chat>): List<Chat> {
         }
     }
 
-    return filtered.sortedByDescending { chat ->
+    return filtered.sortedWith(compareByDescending<Chat> { it.isPinned }.thenByDescending { chat ->
         chat.messages.maxOfOrNull { it.time } ?: 0L
-    }
+    })
 }

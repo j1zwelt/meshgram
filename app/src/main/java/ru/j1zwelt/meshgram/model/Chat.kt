@@ -4,7 +4,10 @@ import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.snapshots.SnapshotStateList
 
 data class Chat(
-    val user: User, val messages: SnapshotStateList<Message> = mutableStateListOf()
+    val user: User,
+    val messages: SnapshotStateList<Message> = mutableStateListOf(),
+    var isPinned: Boolean = false,
+    var isMute: Boolean = false
 ) {
     companion object {
         fun String?.toChatsList(): SnapshotStateList<Chat> {

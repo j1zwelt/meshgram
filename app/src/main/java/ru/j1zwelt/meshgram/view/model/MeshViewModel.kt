@@ -4,6 +4,7 @@ import android.app.Application
 import android.content.Context.MODE_PRIVATE
 import android.util.Log
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.core.content.edit
@@ -16,6 +17,7 @@ import ru.j1zwelt.meshgram.App
 import ru.j1zwelt.meshgram.model.Chat
 import ru.j1zwelt.meshgram.model.Chat.Companion.toChatsList
 import ru.j1zwelt.meshgram.model.Message
+import ru.j1zwelt.meshgram.model.User
 
 class MeshViewModel(application: Application) : AndroidViewModel(application),
     DefaultLifecycleObserver {
@@ -34,6 +36,9 @@ class MeshViewModel(application: Application) : AndroidViewModel(application),
     init {
         ProcessLifecycleOwner.get().lifecycle.addObserver(this)
     }
+
+    var selectedChats = mutableStateListOf<Chat>()
+    val isSelectionMode = selectedChats.isNotEmpty()
 
     var language by mutableStateOf(sharedPreferences.getString("language", null))
     var darkTheme by mutableStateOf(

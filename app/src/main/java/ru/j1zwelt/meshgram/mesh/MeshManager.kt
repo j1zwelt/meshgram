@@ -122,9 +122,9 @@ class MeshManager(private val context: Context, private val sharedPreferences: S
                         if (existingChat.user.name == null) existingChat.user.name =
                             message.fromUser.name
                         existingChat.messages.add(message)
-                        Log.i("MeshManager", "${!isAppInFocus}, ${activeUserName != message.fromUser.userName}")
-                        if (!isAppInFocus || activeUserName != message.fromUser.userName)
+                        if ((!isAppInFocus || activeUserName != message.fromUser.userName) && !existingChat.isMute) {
                             showNotification(message)
+                        }
                     } else {
                         chats.add(Chat(sender, mutableStateListOf(message)))
                         showNotification(message)
@@ -289,7 +289,10 @@ class MeshManager(private val context: Context, private val sharedPreferences: S
                     }
 
                     val characteristic = service.getCharacteristic(charUuid) ?: run {
-                        Log.e("MeshManager", "onServicesDiscovered(): Характеристика $charUuid не найдена!")
+                        Log.e(
+                            "MeshManager",
+                            "onServicesDiscovered(): Характеристика $charUuid не найдена!"
+                        )
                         gatt.disconnect()
                         return
                     }
