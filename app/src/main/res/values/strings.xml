@@ -16,7 +16,7 @@
     <string name="start_discovery">Start discovery </string>
     <string name="tap_the_add_button_to_start_a_new_chat">Tap the add button to start a new chat</string>
     <string name="please_provide_permissions">Please provide permissions</string>
-    <string name="go_to_settings">Go to settings</string>
+    <string name="go_to">Go to</string>
     <string name="clear_chat_history">Clear chat history</string>
     <string name="delete_chat">Delete chat</string>
     <string name="all_chat_history_will_be_cleared">All chat history will be cleared</string>
@@ -51,4 +51,5 @@
     <string name="ble_is_a_great_thing">BLE is a great thing!</string>
     <string name="yeah_i_agree">Yeah, I agree</string>
     <string name="profile">Profile</string>
+    <string name="create">Create</string>
 </resources>

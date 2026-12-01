@@ -4,6 +4,7 @@ import android.Manifest
 import android.content.Context
 import android.content.Intent
 import android.content.SharedPreferences
+import android.content.pm.PackageManager
 import android.net.Uri
 import android.os.Build
 import android.os.Bundle
@@ -140,7 +141,7 @@ class MainActivity : androidx.activity.ComponentActivity() {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
         setContent {
-            MeshgramTheme(viewModel.darkTheme ?: isSystemInDarkTheme(), viewModel.language ?: "") {
+            MeshgramTheme(viewModel.darkTheme ?: isSystemInDarkTheme(), viewModel.language) {
                 handleNotificationIntent()
 
                 sharedPreferences = remember {
@@ -188,39 +189,46 @@ fun MeshgramApp(
     val scope = rememberCoroutineScope()
 
     val message = stringResource(R.string.please_provide_permissions)
-    val actionLabel = stringResource(R.string.go_to_settings)
+    val actionLabel = stringResource(R.string.go_to)
 
-    val permissionsLauncher = rememberLauncherForActivityResult(
-        ActivityResultContracts.RequestMultiplePermissions()
-    ) { permissions ->
-        if (permissions.values.all { it }) {
-            context.startMeshService()
-        } else {
-            scope.launch {
-                val snackbar = snackbarState.showSnackbar(
-                    message, actionLabel
-                )
-
-                if (snackbar == SnackbarResult.ActionPerformed) {
-                    val intent = Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS).apply {
-                        data = Uri.fromParts("package", context.packageName, null)
-                        addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-                    }
-                    context.startActivity(intent)
-                }
-            }
-        }
-    }
-
-    LaunchedEffect(Unit) {
-        val requiredPermissions = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) arrayOf(
+    val permissions = remember {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) arrayOf(
             Manifest.permission.BLUETOOTH_SCAN,
             Manifest.permission.BLUETOOTH_CONNECT,
             Manifest.permission.BLUETOOTH_ADVERTISE
         )
         else arrayOf(Manifest.permission.ACCESS_FINE_LOCATION)
-        permissionsLauncher.launch(requiredPermissions)
     }
+
+    val settingsLauncher = rememberLauncherForActivityResult(
+        ActivityResultContracts.StartActivityForResult()
+    ) {
+        val allGranted = permissions.all {
+            ContextCompat.checkSelfPermission(
+                context, it
+            ) == PackageManager.PERMISSION_GRANTED
+        }
+        if (allGranted) context.startMeshService()
+    }
+
+    val permissionsLauncher = rememberLauncherForActivityResult(
+        ActivityResultContracts.RequestMultiplePermissions()
+    ) { permissions ->
+        if (permissions.values.all { it }) context.startMeshService()
+        else {
+            scope.launch {
+                val snackbar = snackbarState.showSnackbar(message, actionLabel)
+                if (snackbar == SnackbarResult.ActionPerformed) {
+                    val intent = Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS).apply {
+                        data = Uri.fromParts("package", context.packageName, null)
+                    }
+                    settingsLauncher.launch(intent)
+                }
+            }
+        }
+    }
+
+    LaunchedEffect(Unit) { permissionsLauncher.launch(permissions) }
 
     NavigationSuiteScaffold(
         navigationSuiteItems = {
@@ -418,8 +426,7 @@ fun AddChat(
     var isError by remember { mutableStateOf(false) }
 
     ModalBottomSheet(
-        onDismissRequest = onDismiss,
-        containerColor = MaterialTheme.colorScheme.surface
+        onDismissRequest = onDismiss, containerColor = MaterialTheme.colorScheme.surface
     ) {
         Column(
             Modifier
@@ -463,7 +470,7 @@ fun AddChat(
                     } else isError = true
                 }, Modifier.fillMaxWidth(), enabled = userName.isNotEmpty()
             ) {
-                Text(stringResource(R.string.save_changes))
+                Text(stringResource(R.string.create))
             }
         }
     }
@@ -565,14 +572,10 @@ fun Settings(viewModel: MeshViewModel, sharedPreferences: SharedPreferences) {
             item {
                 val systemStr = stringResource(R.string.system)
                 val languages = listOf(
-                    stringResource(R.string.system),
-                    "English",
-                    "Русский"
+                    stringResource(R.string.system), "English", "Русский"
                 )
                 val themes = listOf(
-                    systemStr,
-                    stringResource(R.string.light),
-                    stringResource(R.string.dark)
+                    systemStr, stringResource(R.string.light), stringResource(R.string.dark)
                 )
 
                 ChoiceSettingItem(

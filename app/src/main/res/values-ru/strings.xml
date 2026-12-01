@@ -17,7 +17,7 @@
     <string name="start_discovery">Поиск устройств </string>
     <string name="tap_the_add_button_to_start_a_new_chat">Нажмите кнопку «Добавить», чтобы создать новый чат</string>
     <string name="please_provide_permissions">Пожалуйста, предоставьте разрешения</string>
-    <string name="go_to_settings">Перейти в настройки</string>
+    <string name="go_to">Перейти</string>
     <string name="clear_chat_history">Очистить историю чата</string>
     <string name="delete_chat">Удалить чат</string>
     <string name="all_chat_history_will_be_cleared">Вся история чата будет очищена</string>
@@ -46,10 +46,11 @@
     <string name="language">Язык</string>
     <string name="theme">Тема</string>
     <string name="about">О приложении</string>
-    <string name="system">Системная</string>
+    <string name="system">Система</string>
     <string name="light">Светлая</string>
     <string name="dark">Тёмная</string>
     <string name="ble_is_a_great_thing">BLE — отличная штука!</string>
     <string name="yeah_i_agree">Да, согласен</string>
     <string name="profile">Профиль</string>
+    <string name="create">Создать</string>
 </resources>
