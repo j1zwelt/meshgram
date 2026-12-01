@@ -10,7 +10,7 @@ import ru.j1zwelt.meshgram.App
 import ru.j1zwelt.meshgram.R
 
 class MeshService : android.app.Service() {
-    private val meshManager: MeshManager by lazy {
+    private val meshManager by lazy {
         (application as App).meshManager
     }
 

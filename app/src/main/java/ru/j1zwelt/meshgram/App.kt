@@ -9,7 +9,6 @@ class App : Application() {
 
     override fun onCreate() {
         super.onCreate()
-        val prefs = getSharedPreferences("my_prefs", MODE_PRIVATE)
-        meshManager = MeshManager(applicationContext, prefs)
+        meshManager = MeshManager(applicationContext)
     }
 }

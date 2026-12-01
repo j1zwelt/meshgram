@@ -53,4 +53,16 @@
     <string name="yeah_i_agree">Да, согласен</string>
     <string name="profile">Профиль</string>
     <string name="create">Создать</string>
+    <string name="pin_chat">Закрепить чат</string>
+    <string name="unpin_chat">Открепить чат</string>
+    <string name="unmute">Включить звук</string>
+    <string name="selected">Выбрано</string>
+    <string name="mute">Выключить звук</string>
+    <string name="mute_selected_chats">Выключить звук у выбранных чатов</string>
+    <string name="you_will_not_receive_notifications_from_the_selected_chats">Вы не будете получать уведомления от этого чата</string>
+    <string name="delete_selected_chats">Удалить выбранные чаты</string>
+    <string name="the_selected_chats_will_be_permanently_deleted">Выбранные чаты будут удалены навсегда</string>
+    <string name="pin">Закрепить</string>
+    <string name="unpin">Открепить</string>
+    <string name="open_chat_after_creation">Открывать чат после создания</string>
 </resources>

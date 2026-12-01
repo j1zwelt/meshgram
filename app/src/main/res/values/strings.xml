@@ -54,8 +54,7 @@
     <string name="create">Create</string>
     <string name="pin_chat">Pin chat</string>
     <string name="unpin_chat">Unpin chat</string>
-    <string name="mute_off">Mute off</string>
-    <string name="mute_on">Mute on</string>
+    <string name="unmute">Unmute</string>
     <string name="selected">Selected</string>
     <string name="mute">Mute</string>
     <string name="mute_selected_chats">Mute selected chats</string>

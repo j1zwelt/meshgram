@@ -1,0 +1,239 @@
+package ru.j1zwelt.meshgram.ui.screens
+
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.OpenInNew
+import androidx.compose.material.icons.filled.Android
+import androidx.compose.material.icons.filled.ClearAll
+import androidx.compose.material.icons.filled.ColorLens
+import androidx.compose.material.icons.filled.CropFree
+import androidx.compose.material.icons.filled.DeleteForever
+import androidx.compose.material.icons.filled.DeleteSweep
+import androidx.compose.material.icons.filled.FormatSize
+import androidx.compose.material.icons.filled.Language
+import androidx.compose.material.icons.filled.RoundedCorner
+import androidx.compose.material.icons.filled.TouchApp
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.material3.TopAppBar
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalUriHandler
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import ru.j1zwelt.meshgram.R
+import ru.j1zwelt.meshgram.data.Storage
+import ru.j1zwelt.meshgram.model.Message
+import ru.j1zwelt.meshgram.model.User
+import ru.j1zwelt.meshgram.ui.components.chat.MessageItem
+import ru.j1zwelt.meshgram.ui.components.settings.ActionSettingItem
+import ru.j1zwelt.meshgram.ui.components.settings.ChoiceSettingItem
+import ru.j1zwelt.meshgram.ui.components.settings.SettingsTitle
+import ru.j1zwelt.meshgram.ui.components.settings.SliderSettingItem
+import ru.j1zwelt.meshgram.ui.components.settings.SwitchSettingItem
+import ru.j1zwelt.meshgram.view.model.MeshViewModel
+
+@Composable
+fun SettingsScreen(viewModel: MeshViewModel) {
+    val context = LocalContext.current
+    val preferencesStorage = Storage(context).preferences
+
+    var textSize by remember { mutableFloatStateOf(preferencesStorage.getTextSize()) }
+    var cardCorners by remember { mutableFloatStateOf(preferencesStorage.getCardCorners()) }
+    var textIndentation by remember { mutableFloatStateOf(preferencesStorage.getTextIndentation()) }
+    var isAutoOpening by remember { mutableStateOf(preferencesStorage.getIsAutoOpening()) }
+
+    var showClearHistoryDialog by remember { mutableStateOf(false) }
+    var showDeleteChatsDialog by remember { mutableStateOf(false) }
+
+    val previewMessages = listOf(
+        Message(stringResource(R.string.ble_is_a_great_thing), false, User("Sam", "@sam_boy")),
+        Message(stringResource(R.string.yeah_i_agree), true, User("Artur", "@j1zwelt"))
+    )
+
+    Scaffold(
+        topBar = {
+            TopAppBar({ Text(stringResource(R.string.settings)) })
+        }) { innerPadding ->
+        LazyColumn(
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(innerPadding)
+        ) {
+            item { SettingsTitle(stringResource(R.string.chats)) }
+
+            item {
+                SliderSettingItem(
+                    stringResource(R.string.message_text_size),
+                    Icons.Default.FormatSize,
+                    textSize,
+                    14f..30f,
+                    { textSize = it },
+                    {
+                        preferencesStorage.putTextSize(textSize)
+                    })
+
+                SliderSettingItem(
+                    stringResource(R.string.message_text_padding),
+                    Icons.Default.CropFree,
+                    textIndentation,
+                    4f..16f,
+                    { textIndentation = it },
+                    {
+                        preferencesStorage.putTextIndentation(textIndentation)
+                    })
+            }
+
+            items(previewMessages) {
+                MessageItem(
+                    it, textSize.sp, cardCorners.dp, textIndentation.dp
+                )
+            }
+
+            item {
+                SliderSettingItem(
+                    stringResource(R.string.message_card_corners),
+                    Icons.Default.RoundedCorner,
+                    cardCorners,
+                    0f..36f,
+                    { cardCorners = it },
+                    {
+                        preferencesStorage.putCardCorners(cardCorners)
+                    })
+
+                SwitchSettingItem(
+                    stringResource(R.string.open_chat_after_creation),
+                    Icons.AutoMirrored.Filled.OpenInNew,
+                    isAutoOpening
+                ) {
+                    isAutoOpening = it
+                    preferencesStorage.putIsAutoOpening(isAutoOpening)
+                }
+            }
+
+            item { SettingsTitle(stringResource(R.string.data)) }
+
+            item {
+                ActionSettingItem(
+                    stringResource(R.string.clear_entire_chat_history),
+                    stringResource(R.string.delete_messages_from_all_chats),
+                    Icons.Default.ClearAll
+                ) { showClearHistoryDialog = true }
+
+                ActionSettingItem(
+                    stringResource(R.string.delete_all_chats),
+                    stringResource(R.string.delete_all_messages_and_chats_on_the_device),
+                    Icons.Default.DeleteSweep
+                ) { showDeleteChatsDialog = true }
+            }
+
+            item { SettingsTitle(stringResource(R.string.appearance)) }
+
+            item {
+                val languages = listOf(
+                    stringResource(R.string.system), "English", "Русский"
+                )
+                val themes = listOf(
+                    stringResource(R.string.system),
+                    stringResource(R.string.light),
+                    stringResource(R.string.dark)
+                )
+
+                ChoiceSettingItem(
+                    stringResource(R.string.language),
+                    Icons.Default.Language,
+                    languages[viewModel.language],
+                    languages
+                ) { viewModel.language = it }
+
+                ChoiceSettingItem(
+                    stringResource(R.string.theme),
+                    Icons.Default.ColorLens,
+                    themes[viewModel.theme],
+                    themes
+                ) { viewModel.theme = it }
+            }
+
+            item { SettingsTitle(stringResource(R.string.about)) }
+
+            item {
+                val uriHandler = LocalUriHandler.current
+                val githubUrl = "https://github.com/j1zwelt/meshgram"
+
+                val context = LocalContext.current
+                val versionName = remember {
+                    context.packageManager.getPackageInfo(context.packageName, 0).versionName
+                }
+
+                ActionSettingItem(
+                    "GitHub", githubUrl, Icons.Default.TouchApp
+                ) { uriHandler.openUri(githubUrl) }
+
+                ActionSettingItem(
+                    stringResource(R.string.app_name), versionName.toString(), Icons.Default.Android
+                ) { }
+            }
+        }
+    }
+
+    if (showClearHistoryDialog) {
+        AlertDialog(
+            onDismissRequest = { showClearHistoryDialog = false },
+            icon = { Icon(Icons.Default.ClearAll, stringResource(R.string.clear)) },
+            title = { Text(stringResource(R.string.clear_entire_chat_history)) },
+            text = { Text(stringResource(R.string.delete_messages_from_all_chats)) },
+            confirmButton = {
+                TextButton(
+                    {
+                        viewModel.chats.forEach { it.messages.clear() }
+                        showClearHistoryDialog = false
+                    }) {
+                    Text(
+                        stringResource(R.string.clear), color = MaterialTheme.colorScheme.error
+                    )
+                }
+            },
+            dismissButton = {
+                TextButton({ showClearHistoryDialog = false }) {
+                    Text(stringResource(R.string.cancel))
+                }
+            })
+    }
+
+    if (showDeleteChatsDialog) {
+        AlertDialog(
+            onDismissRequest = { showDeleteChatsDialog = false },
+            icon = { Icon(Icons.Default.DeleteForever, stringResource(R.string.delete)) },
+            title = { Text(stringResource(R.string.delete_all_chats)) },
+            text = { Text(stringResource(R.string.delete_all_messages_and_chats_on_the_device)) },
+            confirmButton = {
+                TextButton({
+                    viewModel.chats.clear()
+                    showDeleteChatsDialog = false
+                }) {
+                    Text(
+                        stringResource(R.string.delete), color = MaterialTheme.colorScheme.error
+                    )
+                }
+            },
+            dismissButton = {
+                TextButton({ showDeleteChatsDialog = false }) {
+                    Text(stringResource(R.string.cancel))
+                }
+            })
+    }
+}

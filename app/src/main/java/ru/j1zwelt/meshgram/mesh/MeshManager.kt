@@ -26,7 +26,6 @@ import android.bluetooth.le.ScanResult
 import android.bluetooth.le.ScanSettings
 import android.content.Context
 import android.content.Intent
-import android.content.SharedPreferences
 import android.content.pm.PackageManager
 import android.os.Build
 import android.os.ParcelUuid
@@ -42,17 +41,19 @@ import androidx.core.app.NotificationManagerCompat
 import com.google.gson.Gson
 import ru.j1zwelt.meshgram.MainActivity
 import ru.j1zwelt.meshgram.R
+import ru.j1zwelt.meshgram.data.Storage
 import ru.j1zwelt.meshgram.model.Chat
 import ru.j1zwelt.meshgram.model.Message
 import ru.j1zwelt.meshgram.model.Message.Companion.toMessage
-import ru.j1zwelt.meshgram.model.User.Companion.toUser
 import java.util.UUID
 import java.util.concurrent.ConcurrentHashMap
 
-class MeshManager(private val context: Context, private val sharedPreferences: SharedPreferences) {
+class MeshManager(private val context: Context) {
     val chats = mutableStateListOf<Chat>()
     var activeUserName by mutableStateOf<String?>(null)
     var isAppInFocus by mutableStateOf(false)
+
+    private val profileStorage = Storage(context).profile
 
     private val meshUuid = UUID.fromString("00001101-0000-1000-8000-00805F9B34FB")
     private val charUuid = UUID.fromString("0000aaaa-0000-1000-8000-00805f9b34fb")
@@ -66,7 +67,6 @@ class MeshManager(private val context: Context, private val sharedPreferences: S
     private val scanCallback = object : ScanCallback() {
         override fun onScanResult(callbackType: Int, result: ScanResult) {
             if (result.scanRecord?.serviceUuids?.any { it.uuid == meshUuid } != true) return
-
             val device = result.device ?: return
             if (devices.putIfAbsent(device.address, device) == null) {
                 Log.i("MeshManager", "onScanResult(${device.address})")
@@ -109,8 +109,8 @@ class MeshManager(private val context: Context, private val sharedPreferences: S
 
             gattServer?.sendResponse(device, requestId, BluetoothGatt.GATT_SUCCESS, offset, value)
             value?.let { bytes ->
-                val profile = sharedPreferences.getString("my_profile", null).toUser()
-                val userName = profile.userName
+                val profile = profileStorage.get()
+                val userName = profile?.userName
                 val bytes = String(bytes, Charsets.UTF_8)
                 val message = bytes.toMessage().copy(isFromMe = false)
 

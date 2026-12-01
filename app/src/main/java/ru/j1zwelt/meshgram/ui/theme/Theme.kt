@@ -3,8 +3,10 @@ package ru.j1zwelt.meshgram.ui.theme
 import android.annotation.SuppressLint
 import android.app.LocaleManager
 import android.content.res.Configuration
+import android.content.res.Resources
 import android.os.Build
 import android.os.LocaleList
+import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.darkColorScheme
 import androidx.compose.material3.dynamicDarkColorScheme
@@ -42,38 +44,60 @@ private val LightColorScheme = lightColorScheme(
 @SuppressLint("LocalContextConfigurationRead")
 @Composable
 fun MeshgramTheme(
-    darkTheme: Boolean,
-    languageCode: String?,
+    darkTheme: Int,
+    languageCode: Int,
     dynamicColor: Boolean = true,
     content: @Composable () -> Unit
 ) {
+    val isDark = when (darkTheme) {
+        2 -> true
+        1 -> false
+        else -> isSystemInDarkTheme()
+    }
+
     val colorScheme = when {
         dynamicColor && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S -> {
             val context = LocalContext.current
-            if (darkTheme) dynamicDarkColorScheme(context) else dynamicLightColorScheme(context)
+            if (isDark) dynamicDarkColorScheme(context) else dynamicLightColorScheme(context)
         }
 
-        darkTheme -> DarkColorScheme
+        isDark -> DarkColorScheme
         else -> LightColorScheme
     }
 
+    val languageTag: String? = when (languageCode) {
+        2 -> "ru"
+        1 -> "en"
+        else -> null
+    }
+
     val context = LocalContext.current
+
     if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-        LaunchedEffect(languageCode) {
-            val code = languageCode ?: "en"
+        LaunchedEffect(languageTag) {
             val localeManager = context.getSystemService(LocaleManager::class.java)
-            if (localeManager?.applicationLocales?.toLanguageTags() != code) {
-                localeManager?.applicationLocales = LocaleList.forLanguageTags(code)
+            val currentTags = localeManager?.applicationLocales?.toLanguageTags() ?: ""
+            val targetTags = languageTag ?: ""
+
+            if (currentTags != targetTags) {
+                localeManager?.applicationLocales = if (languageTag != null) {
+                    LocaleList.forLanguageTags(languageTag)
+                } else {
+                    LocaleList.getEmptyLocaleList()
+                }
             }
         }
     }
 
-    val localizedContext = remember(languageCode, context) {
+    val localizedContext = remember(languageTag, context) {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
             context
         } else {
-            val code = languageCode ?: "en"
-            val locale = Locale.forLanguageTag(code)
+            val locale = if (languageTag != null) {
+                Locale.forLanguageTag(languageTag)
+            } else {
+                Resources.getSystem().configuration.locales[0]
+            }
             Locale.setDefault(locale)
             val config = Configuration(context.resources.configuration).apply {
                 setLocale(locale)
