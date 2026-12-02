@@ -39,7 +39,7 @@ import ru.j1zwelt.meshgram.R
 import ru.j1zwelt.meshgram.data.Storage
 import ru.j1zwelt.meshgram.model.Message
 import ru.j1zwelt.meshgram.model.User
-import ru.j1zwelt.meshgram.ui.components.chat.MessageItem
+import ru.j1zwelt.meshgram.ui.components.chat.SimpleMessageItem
 import ru.j1zwelt.meshgram.ui.components.settings.ActionSettingItem
 import ru.j1zwelt.meshgram.ui.components.settings.ChoiceSettingItem
 import ru.j1zwelt.meshgram.ui.components.settings.SettingsTitle
@@ -99,9 +99,7 @@ fun SettingsScreen(viewModel: MeshViewModel) {
             }
 
             items(previewMessages) {
-                MessageItem(
-                    it, textSize.sp, cardCorners.dp, textIndentation.dp
-                )
+                SimpleMessageItem(it, textSize.sp, cardCorners.dp, textIndentation.dp)
             }
 
             item {

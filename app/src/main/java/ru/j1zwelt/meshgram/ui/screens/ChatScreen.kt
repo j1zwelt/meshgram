@@ -1,5 +1,6 @@
 package ru.j1zwelt.meshgram.ui.screens
 
+import android.content.ClipData
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
@@ -19,6 +20,9 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.automirrored.filled.Send
 import androidx.compose.material.icons.filled.ClearAll
+import androidx.compose.material.icons.filled.Close
+import androidx.compose.material.icons.filled.ContentCopy
+import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.DeleteForever
 import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material3.AlertDialog
@@ -37,14 +41,18 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.ClipEntry
+import androidx.compose.ui.platform.LocalClipboard
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.PlatformTextStyle
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import kotlinx.coroutines.launch
 import ru.j1zwelt.meshgram.R
 import ru.j1zwelt.meshgram.data.Storage
 import ru.j1zwelt.meshgram.model.Chat
@@ -59,9 +67,14 @@ fun ChatScreen(viewModel: MeshViewModel, chat: Chat) {
     val preferencesStorage = storage.preferences
     val profileStorage = storage.profile
 
+    val clipboard = LocalClipboard.current
+    val scope = rememberCoroutineScope()
+
     var expanded by remember { mutableStateOf(false) }
     var showClearHistoryDialog by remember { mutableStateOf(false) }
     var showDeleteChatDialog by remember { mutableStateOf(false) }
+    var messageToDelete by remember { mutableStateOf<Message?>(null) }
+    var showDeleteMessagesDialog by remember { mutableStateOf(false) }
 
     val listState = rememberLazyListState(
         if (chat.messages.isNotEmpty()) chat.messages.lastIndex else 0
@@ -72,8 +85,8 @@ fun ChatScreen(viewModel: MeshViewModel, chat: Chat) {
         if (chat.messages.isNotEmpty()) listState.animateScrollToItem(0)
     }
 
-    Scaffold(
-        topBar = {
+    Scaffold(topBar = {
+        if (viewModel.selectedMessages.isEmpty()) {
             TopAppBar({ Text(chat.user.name ?: "@${chat.user.userName}") }, navigationIcon = {
                 IconButton({ viewModel.closeChat() }) {
                     Icon(
@@ -81,9 +94,7 @@ fun ChatScreen(viewModel: MeshViewModel, chat: Chat) {
                     )
                 }
             }, actions = {
-                IconButton({
-                    expanded = !expanded
-                }) {
+                IconButton({ expanded = !expanded }) {
                     Icon(Icons.Default.MoreVert, stringResource(R.string.more))
                 }
 
@@ -113,7 +124,27 @@ fun ChatScreen(viewModel: MeshViewModel, chat: Chat) {
                     })
                 }
             })
-        }) { innerPadding ->
+        } else {
+            TopAppBar({ Text(viewModel.selectedMessages.size.toString()) }, navigationIcon = {
+                IconButton({ viewModel.selectedMessages.clear() }) {
+                    Icon(Icons.Default.Close, stringResource(R.string.cancel))
+                }
+            }, actions = {
+                IconButton({
+                    val copyText = viewModel.selectedMessages.joinToString("\n") { it.text }
+                    val clipEntry = ClipEntry(ClipData.newPlainText("Messages", copyText))
+                    scope.launch { clipboard.setClipEntry(clipEntry) }
+                    viewModel.selectedMessages.clear()
+                }) {
+                    Icon(Icons.Default.ContentCopy, stringResource(R.string.copy))
+                }
+
+                IconButton({ showDeleteMessagesDialog = true }) {
+                    Icon(Icons.Default.Delete, stringResource(R.string.delete))
+                }
+            })
+        }
+    }) { innerPadding ->
         Column(
             Modifier
                 .padding(top = innerPadding.calculateTopPadding())
@@ -131,7 +162,13 @@ fun ChatScreen(viewModel: MeshViewModel, chat: Chat) {
                     val cardCorners = preferencesStorage.getCardCorners()
                     val textIndentation = preferencesStorage.getTextIndentation()
                     items(chat.messages.asReversed()) {
-                        MessageItem(it, textSize.sp, cardCorners.dp, textIndentation.dp)
+                        MessageItem(
+                            it,
+                            viewModel.selectedMessages,
+                            textSize.sp,
+                            cardCorners.dp,
+                            textIndentation.dp
+                        ) { messageToDelete = it }
                     }
                 }
             }
@@ -148,7 +185,7 @@ fun ChatScreen(viewModel: MeshViewModel, chat: Chat) {
                     textStyle = MaterialTheme.typography.bodyLarge.copy(
                         color = MaterialTheme.colorScheme.onSurface,
                         lineHeight = 20.sp,
-                        platformStyle = PlatformTextStyle(includeFontPadding = false)
+                        platformStyle = PlatformTextStyle(false)
                     ),
                     maxLines = 3,
                     placeholder = { Text(stringResource(R.string.message)) },
@@ -226,7 +263,55 @@ fun ChatScreen(viewModel: MeshViewModel, chat: Chat) {
             })
     }
 
+    messageToDelete?.let { message ->
+        AlertDialog(
+            onDismissRequest = { messageToDelete = null },
+            icon = { Icon(Icons.Default.DeleteForever, stringResource(R.string.delete)) },
+            title = { Text(stringResource(R.string.delete_the_selected_message)) },
+            text = { Text(stringResource(R.string.are_you_sure_you_want_to_delete_this_message)) },
+            confirmButton = {
+                TextButton({
+                    chat.messages.remove(message)
+                    messageToDelete = null
+                }) {
+                    Text(
+                        stringResource(R.string.delete), color = MaterialTheme.colorScheme.error
+                    )
+                }
+            },
+            dismissButton = {
+                TextButton({ messageToDelete = null }) {
+                    Text(stringResource(R.string.cancel))
+                }
+            })
+    }
+
+    if (showDeleteMessagesDialog) {
+        AlertDialog(
+            onDismissRequest = { showDeleteMessagesDialog = false },
+            icon = { Icon(Icons.Default.DeleteForever, stringResource(R.string.delete)) },
+            title = { Text(stringResource(R.string.delete_selected_messages)) },
+            text = { Text(stringResource(R.string.the_selected_messages_will_be_permanently_deleted)) },
+            confirmButton = {
+                TextButton({
+                    chat.messages.removeAll(viewModel.selectedMessages)
+                    viewModel.selectedMessages.clear()
+                    showDeleteMessagesDialog = false
+                }) {
+                    Text(
+                        stringResource(R.string.delete), color = MaterialTheme.colorScheme.error
+                    )
+                }
+            },
+            dismissButton = {
+                TextButton({ showDeleteMessagesDialog = false }) {
+                    Text(stringResource(R.string.cancel))
+                }
+            })
+    }
+
     BackHandler {
-        viewModel.closeChat()
+        if (viewModel.selectedMessages.isEmpty()) viewModel.closeChat()
+        else viewModel.selectedMessages.clear()
     }
 }

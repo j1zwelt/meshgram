@@ -65,4 +65,9 @@
     <string name="pin">Закрепить</string>
     <string name="unpin">Открепить</string>
     <string name="open_chat_after_creation">Открывать чат после создания</string>
+    <string name="copy">Копировать</string>
+    <string name="delete_selected_messages">Удалить выбранные сообщения</string>
+    <string name="the_selected_messages_will_be_permanently_deleted">Выбранные сообщения будут удалены навсегда</string>
+    <string name="delete_the_selected_message">Удалить выбранное сообщение</string>
+    <string name="are_you_sure_you_want_to_delete_this_message">Вы точно хотите удалить это сообщение?</string>
 </resources>

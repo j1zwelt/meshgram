@@ -48,14 +48,12 @@ fun ChatItem(
         modifier
             .fillMaxWidth()
             .background(if (isSelected) MaterialTheme.colorScheme.surfaceContainerHighest else Color.Transparent)
-            .combinedClickable(onClick = {
-                if (selectedChats.isNotEmpty()) {
+            .combinedClickable(
+                onClick = {
+                    onChatClick()
+                }, onLongClick = {
                     if (!isSelected) selectedChats.add(chat)
-                    else selectedChats.remove(chat)
-                } else onChatClick()
-            }, onLongClick = {
-                if (!isSelected) selectedChats.add(chat)
-            })
+                })
             .padding(16.dp), verticalAlignment = Alignment.CenterVertically
     ) {
         Box(
@@ -97,7 +95,10 @@ fun ChatItem(
                 Card(
                     colors = CardDefaults.cardColors(if (chat.isPinned) Color.Unspecified else Color.Transparent)
                 ) {
-                    Row(Modifier.padding(4.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Row(
+                        Modifier.padding(4.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
                         if (chat.isPinned) Icon(
                             Icons.Default.PushPin,
                             stringResource(R.string.pin_chat),

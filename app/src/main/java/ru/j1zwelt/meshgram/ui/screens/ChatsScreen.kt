@@ -1,5 +1,6 @@
 package ru.j1zwelt.meshgram.ui.screens
 
+import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
@@ -64,10 +65,8 @@ fun ChatsScreen(viewModel: MeshViewModel, snackbarState: SnackbarHostState) {
         if (viewModel.selectedChats.isEmpty()) {
             TopAppBar({ Text(stringResource(R.string.app_name)) })
         } else {
-            TopAppBar({}, navigationIcon = {
-                IconButton({
-                    viewModel.selectedChats.clear()
-                }) {
+            TopAppBar({ Text(viewModel.selectedChats.size.toString()) }, navigationIcon = {
+                IconButton({ viewModel.selectedChats.clear() }) {
                     Icon(Icons.Default.Close, stringResource(R.string.cancel))
                 }
             }, actions = {
@@ -214,6 +213,8 @@ fun ChatsScreen(viewModel: MeshViewModel, snackbarState: SnackbarHostState) {
         viewModel.openChat(it.user.userName)
         query = ""
     })
+
+    if (viewModel.selectedChats.isNotEmpty()) BackHandler { viewModel.selectedChats.clear() }
 }
 
 fun filteringChats(query: String, chats: List<Chat>): List<Chat> {

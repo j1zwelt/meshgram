@@ -35,6 +35,7 @@ class MeshViewModel(application: Application) : AndroidViewModel(application),
     }
 
     var selectedChats = mutableStateListOf<Chat>()
+    var selectedMessages = mutableStateListOf<Message>()
 
     var language by mutableIntStateOf(preferencesStorage.getLanguage())
     var theme by mutableIntStateOf(preferencesStorage.getTheme())
