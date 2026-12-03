@@ -268,7 +268,7 @@ fun ChatScreen(viewModel: MeshViewModel, chat: Chat) {
                         textMessage = ""
                     },
                     Modifier.background(MaterialTheme.colorScheme.primary, CircleShape),
-                    textMessage.isNotEmpty()
+                    textMessage.trim().isNotBlank()
                 ) {
                     Icon(
                         Icons.AutoMirrored.Filled.Send,

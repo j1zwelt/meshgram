@@ -168,13 +168,15 @@ fun SettingsScreen(viewModel: MeshViewModel) {
                 ActionSettingItem(
                     stringResource(R.string.clear_entire_chat_history),
                     stringResource(R.string.delete_messages_from_all_chats),
-                    Icons.Default.ClearAll
+                    Icons.Default.ClearAll,
+                    viewModel.chats.isNotEmpty()
                 ) { showClearHistoryDialog = true }
 
                 ActionSettingItem(
                     stringResource(R.string.delete_all_chats),
                     stringResource(R.string.delete_all_messages_and_chats_on_the_device),
-                    Icons.Default.DeleteSweep
+                    Icons.Default.DeleteSweep,
+                    viewModel.chats.isNotEmpty()
                 ) { showDeleteChatsDialog = true }
 
                 ActionSettingItem(
