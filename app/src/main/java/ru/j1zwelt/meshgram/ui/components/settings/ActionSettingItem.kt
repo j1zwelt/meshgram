@@ -12,17 +12,20 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.unit.dp
 
 @Composable
-fun ActionSettingItem(title: String, label: String, icon: ImageVector, onClick: () -> Unit) {
+fun ActionSettingItem(
+    title: String, label: String, icon: ImageVector, enabled: Boolean = true, onClick: () -> Unit
+) {
     Card(Modifier.padding(16.dp, 4.dp)) {
         Row(
             Modifier
                 .fillMaxWidth()
-                .clickable(onClick = onClick),
-            verticalAlignment = Alignment.CenterVertically
+                .clickable(enabled = enabled, onClick = onClick)
+                .alpha(if (enabled) 1f else 0.5f), verticalAlignment = Alignment.CenterVertically
         ) {
             Icon(icon, title, Modifier.padding(16.dp))
 

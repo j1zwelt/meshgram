@@ -69,4 +69,9 @@
     <string name="the_selected_messages_will_be_permanently_deleted">The selected messages will be permanently deleted</string>
     <string name="delete_the_selected_message">Delete the selected message</string>
     <string name="are_you_sure_you_want_to_delete_this_message">Are you sure you want to delete this message?</string>
+    <string name="export">Export</string>
+    <string name="import_str">Import</string>
+    <string name="save_your_chat_to_transfer_them">Save your chat to transfer them</string>
+    <string name="upload_chats_using_an_import_file">Upload chats using an import file</string>
+    <string name="select_a_different_file">Select a different file</string>
 </resources>
