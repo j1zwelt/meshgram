@@ -79,4 +79,6 @@
     <string name="confirm">Confirm</string>
     <string name="password_too_short">Password too short</string>
     <string name="share">Share</string>
+    <string name="reply">Reply</string>
+    <string name="reply_to_on">Reply to %1$s on</string>
 </resources>

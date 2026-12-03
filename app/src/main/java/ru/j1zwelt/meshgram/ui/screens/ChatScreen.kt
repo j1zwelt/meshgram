@@ -3,6 +3,8 @@ package ru.j1zwelt.meshgram.ui.screens
 import android.content.ClipData
 import android.content.Intent
 import androidx.activity.compose.BackHandler
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -13,12 +15,15 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.automirrored.filled.Reply
 import androidx.compose.material.icons.automirrored.filled.Send
 import androidx.compose.material.icons.filled.ClearAll
 import androidx.compose.material.icons.filled.Close
@@ -29,12 +34,14 @@ import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.Share
 import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Card
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -60,7 +67,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.PlatformTextStyle
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import ru.j1zwelt.meshgram.R
 import ru.j1zwelt.meshgram.data.Storage
@@ -68,6 +75,7 @@ import ru.j1zwelt.meshgram.model.Chat
 import ru.j1zwelt.meshgram.model.Message
 import ru.j1zwelt.meshgram.ui.components.chat.MessageItem
 import ru.j1zwelt.meshgram.view.model.MeshViewModel
+import kotlin.time.Duration.Companion.milliseconds
 
 @Composable
 fun ChatScreen(viewModel: MeshViewModel, chat: Chat) {
@@ -86,8 +94,11 @@ fun ChatScreen(viewModel: MeshViewModel, chat: Chat) {
     var messageToDelete by remember { mutableStateOf<Message?>(null) }
     var showDeleteMessagesDialog by remember { mutableStateOf(false) }
 
+    var replyToMessage by remember { mutableStateOf<Message?>(null) }
+    val textFocusRequester = remember { FocusRequester() }
+
     var query by remember { mutableStateOf("") }
-    val focusRequester = remember { FocusRequester() }
+    val searchFocusRequester = remember { FocusRequester() }
     val displayedMessages = remember(chat.messages.size, searchExpanded, query) {
         if (searchExpanded && query.isNotBlank()) chat.messages.filter {
             it.text.contains(query, true)
@@ -96,7 +107,7 @@ fun ChatScreen(viewModel: MeshViewModel, chat: Chat) {
     }
 
     LaunchedEffect(searchExpanded) {
-        if (searchExpanded) focusRequester.requestFocus()
+        if (searchExpanded) searchFocusRequester.requestFocus()
     }
 
     val listState = rememberLazyListState(
@@ -149,7 +160,7 @@ fun ChatScreen(viewModel: MeshViewModel, chat: Chat) {
                         { query = it },
                         Modifier
                             .fillMaxWidth()
-                            .focusRequester(focusRequester),
+                            .focusRequester(searchFocusRequester),
                         placeholder = { Text(stringResource(R.string.search_messages)) },
                         singleLine = true,
                         colors = TextFieldDefaults.colors(
@@ -224,6 +235,8 @@ fun ChatScreen(viewModel: MeshViewModel, chat: Chat) {
                 .imePadding()
         ) {
             Box(Modifier.weight(1f)) {
+                var highlighted by remember { mutableStateOf<Message?>(null) }
+
                 LazyColumn(
                     Modifier.fillMaxSize(),
                     listState,
@@ -233,55 +246,125 @@ fun ChatScreen(viewModel: MeshViewModel, chat: Chat) {
                     val textSize = preferencesStorage.getTextSize()
                     val cardCorners = preferencesStorage.getCardCorners()
                     val textIndentation = preferencesStorage.getTextIndentation()
-                    items(displayedMessages.asReversed()) {
-                        MessageItem(
-                            it,
-                            viewModel.selectedMessages,
-                            textSize.sp,
-                            cardCorners.dp,
-                            textIndentation.dp
-                        ) { messageToDelete = it }
+                    val messages = displayedMessages.asReversed()
+                    items(messages) {
+                        val bgColor by animateColorAsState(
+                            if (it == highlighted) MaterialTheme.colorScheme.primary.copy(0.2f)
+                            else Color.Transparent,
+                            tween(250),
+                        )
+
+                        Box(modifier = Modifier.background(bgColor)) {
+                            MessageItem(
+                                it,
+                                viewModel.selectedMessages,
+                                textSize.sp,
+                                cardCorners.dp,
+                                textIndentation.dp,
+                                { messageToDelete = it },
+                                { replyToMessage = it },
+                                {
+                                    val index = messages.indexOf(it.replyTo)
+                                    if (index != -1) scope.launch {
+                                        scope.launch {
+                                            listState.animateScrollToItem(index)
+                                            highlighted = it.replyTo
+                                            delay(1500.milliseconds)
+                                            highlighted = null
+                                        }
+                                    }
+                                })
+                        }
                     }
                 }
             }
 
-            Row(
+            Card(
                 Modifier
                     .fillMaxWidth()
-                    .padding(top = 16.dp, start = 16.dp, end = 16.dp),
-                verticalAlignment = Alignment.CenterVertically
+                    .padding(16.dp, 8.dp),
+                RoundedCornerShape(OutlinedTextFieldDefaults.MinHeight / 2)
             ) {
-                OutlinedTextField(
-                    textMessage,
-                    { textMessage = it },
-                    textStyle = MaterialTheme.typography.bodyLarge.copy(
-                        color = MaterialTheme.colorScheme.onSurface,
-                        lineHeight = 20.sp,
-                        platformStyle = PlatformTextStyle(false)
-                    ),
-                    maxLines = 3,
-                    placeholder = { Text(stringResource(R.string.message)) },
-                    shape = CircleShape,
-                    modifier = Modifier
-                        .weight(1f)
-                        .padding(end = 8.dp)
-                )
+                Column {
+                    replyToMessage?.let {
+                        textFocusRequester.requestFocus()
+                        Row(
+                            Modifier.padding(4.dp), verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            IconButton({}) {
+                                Icon(
+                                    Icons.AutoMirrored.Filled.Reply,
+                                    stringResource(R.string.reply),
+                                    Modifier.size(OutlinedTextFieldDefaults.MinHeight / 2)
+                                )
+                            }
 
-                IconButton(
-                    {
-                        val message =
-                            Message(textMessage, true, profileStorage.get(), chat.user.userName)
-                        viewModel.sendMessage(message)
-                        textMessage = ""
-                    },
-                    Modifier.background(MaterialTheme.colorScheme.primary, CircleShape),
-                    textMessage.trim().isNotBlank()
-                ) {
-                    Icon(
-                        Icons.AutoMirrored.Filled.Send,
-                        stringResource(R.string.send),
-                        tint = MaterialTheme.colorScheme.onPrimary
-                    )
+                            Column(Modifier.weight(1f)) {
+                                Text(
+                                    stringResource(
+                                        R.string.reply_to_on,
+                                        chat.user.name ?: "@${chat.user.userName}"
+                                    )
+                                )
+                                Text(
+                                    it.text,
+                                    maxLines = 1,
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant.copy(0.5f)
+                                )
+                            }
+
+                            IconButton({ replyToMessage = null }) {
+                                Icon(Icons.Default.Close, stringResource(R.string.cancel))
+                            }
+                        }
+                    }
+
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        OutlinedTextField(
+                            textMessage,
+                            { textMessage = it },
+                            textStyle = MaterialTheme.typography.bodyLarge.copy(
+                                color = MaterialTheme.colorScheme.onSurface,
+                                lineHeight = 20.sp,
+                                platformStyle = PlatformTextStyle(false)
+                            ),
+                            maxLines = 3,
+                            placeholder = { Text(stringResource(R.string.message)) },
+                            shape = CircleShape,
+                            modifier = Modifier
+                                .weight(1f)
+                                .focusRequester(textFocusRequester)
+                                .padding(end = 8.dp)
+                        )
+
+                        IconButton(
+                            {
+                                val message = Message(
+                                    textMessage,
+                                    replyToMessage,
+                                    true,
+                                    profileStorage.get(),
+                                    chat.user.userName
+                                )
+                                viewModel.sendMessage(message)
+                                replyToMessage = null
+                                textMessage = ""
+                            },
+                            Modifier
+                                .background(MaterialTheme.colorScheme.primary, CircleShape)
+                                .size(
+                                    OutlinedTextFieldDefaults.MinHeight
+                                ),
+                            textMessage.trim().isNotBlank()
+                        ) {
+                            Icon(
+                                Icons.AutoMirrored.Filled.Send,
+                                stringResource(R.string.send),
+                                tint = MaterialTheme.colorScheme.onPrimary
+                            )
+                        }
+                    }
                 }
             }
         }

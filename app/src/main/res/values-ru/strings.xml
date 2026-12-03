@@ -79,4 +79,7 @@
     <string name="password">Пароль</string>
     <string name="confirm">Принять</string>
     <string name="password_too_short">Пароль слишком короткий</string>
+    <string name="share">Поделится</string>
+    <string name="reply">Ответить</string>
+    <string name="reply_to_on">Ответить %1$s на</string>
 </resources>

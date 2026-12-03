@@ -76,8 +76,13 @@ fun SettingsScreen(viewModel: MeshViewModel) {
     var showEncryptPasswordDialog by remember { mutableStateOf(false) }
 
     val previewMessages = listOf(
-        Message(stringResource(R.string.ble_is_a_great_thing), false, User("Sam", "@sam_boy")),
-        Message(stringResource(R.string.yeah_i_agree), true, User("Artur", "@j1zwelt"))
+        Message(
+            stringResource(R.string.ble_is_a_great_thing),
+            null,
+            false,
+            User("Sam", "@sam_boy")
+        ),
+        Message(stringResource(R.string.yeah_i_agree), null, true, User("Artur", "@j1zwelt"))
     )
 
     var password by remember { mutableStateOf("") }

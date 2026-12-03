@@ -2,6 +2,7 @@ package ru.j1zwelt.meshgram.model
 
 data class Message(
     val text: String = "",
+    val replyTo: Message? = null,
     val isFromMe: Boolean = false,
     val fromUser: User? = null,
     val toUser: String? = null,
