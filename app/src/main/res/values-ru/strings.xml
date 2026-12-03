@@ -74,6 +74,9 @@
     <string name="import_str">Импорт</string>
     <string name="save_your_chat_to_transfer_them">Сохраните свои чаты для их переноса</string>
     <string name="upload_chats_using_an_import_file">Загрузите чаты, используя файл импорта</string>
-    <string name="select_a_different_file">Выберите другой файл</string>
+    <string name="try_a_different_file">Попробуйте другой файл</string>
     <string name="search_messages">Поиск сообщений</string>
+    <string name="password">Пароль</string>
+    <string name="confirm">Принять</string>
+    <string name="password_too_short">Пароль слишком короткий</string>
 </resources>

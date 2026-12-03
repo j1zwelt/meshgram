@@ -1,8 +1,10 @@
 package ru.j1zwelt.meshgram.ui.screens
 
+import android.net.Uri
 import android.widget.Toast
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
@@ -20,7 +22,6 @@ import androidx.compose.material.icons.filled.FormatSize
 import androidx.compose.material.icons.filled.Language
 import androidx.compose.material.icons.filled.RoundedCorner
 import androidx.compose.material.icons.filled.Save
-import androidx.compose.material.icons.filled.TouchApp
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -43,13 +44,14 @@ import androidx.compose.ui.res.vectorResource
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.google.gson.Gson
-import com.google.gson.JsonSyntaxException
 import ru.j1zwelt.meshgram.R
+import ru.j1zwelt.meshgram.data.CryptoUtils
 import ru.j1zwelt.meshgram.data.Storage
 import ru.j1zwelt.meshgram.model.Chat.Companion.toChatsList
 import ru.j1zwelt.meshgram.model.Message
 import ru.j1zwelt.meshgram.model.User
 import ru.j1zwelt.meshgram.ui.components.chat.SimpleMessageItem
+import ru.j1zwelt.meshgram.ui.components.common.PasswordField
 import ru.j1zwelt.meshgram.ui.components.settings.ActionSettingItem
 import ru.j1zwelt.meshgram.ui.components.settings.ChoiceSettingItem
 import ru.j1zwelt.meshgram.ui.components.settings.SettingsTitle
@@ -70,37 +72,32 @@ fun SettingsScreen(viewModel: MeshViewModel) {
     var showClearHistoryDialog by remember { mutableStateOf(false) }
     var showDeleteChatsDialog by remember { mutableStateOf(false) }
 
+    var isPasswordError by remember { mutableStateOf(false) }
+    var showEncryptPasswordDialog by remember { mutableStateOf(false) }
+
     val previewMessages = listOf(
         Message(stringResource(R.string.ble_is_a_great_thing), false, User("Sam", "@sam_boy")),
         Message(stringResource(R.string.yeah_i_agree), true, User("Artur", "@j1zwelt"))
     )
 
+    var password by remember { mutableStateOf("") }
     val exportLauncher =
         rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/json")) { uri ->
             uri?.let {
-                val listChats = viewModel.chats.toList()
-                val jsonChats = Gson().toJson(listChats)
+                val jsonChats = Gson().toJson(viewModel.chats.toList())
+                val encryptedData = CryptoUtils.encryptJson(jsonChats, password)
                 context.contentResolver.openOutputStream(it)?.use { outputStream ->
-                    outputStream.write(jsonChats.toByteArray())
+                    outputStream.write(encryptedData)
+                    password = ""
                 }
             }
         }
 
-    val errorStr = stringResource(R.string.select_a_different_file)
+    var selectedImportUri by remember { mutableStateOf<Uri?>(null) }
     val importLauncher =
         rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
             uri?.let {
-                context.contentResolver.openInputStream(it)?.use { inputStream ->
-                    try {
-                        val jsonString =
-                            inputStream.bufferedReader().use { reader -> reader.readText() }
-                        viewModel.chats.clear()
-                        viewModel.chats.addAll(jsonString.toChatsList())
-                    } catch (e: JsonSyntaxException) {
-                        e.printStackTrace()
-                        Toast.makeText(context, errorStr, Toast.LENGTH_LONG).show()
-                    }
-                }
+                selectedImportUri = it
             }
         }
 
@@ -184,7 +181,7 @@ fun SettingsScreen(viewModel: MeshViewModel) {
                     stringResource(R.string.save_your_chat_to_transfer_them),
                     Icons.Default.Save,
                     viewModel.chats.isNotEmpty()
-                ) { exportLauncher.launch("meshgram_chats.${System.currentTimeMillis()}.json") }
+                ) { showEncryptPasswordDialog = true }
 
                 ActionSettingItem(
                     stringResource(R.string.import_str),
@@ -286,6 +283,105 @@ fun SettingsScreen(viewModel: MeshViewModel) {
                 TextButton({ showDeleteChatsDialog = false }) {
                     Text(stringResource(R.string.cancel))
                 }
+            })
+    }
+
+    val errorStr1 = stringResource(R.string.password_too_short)
+    if (showEncryptPasswordDialog) {
+        AlertDialog(
+            onDismissRequest = {
+                showEncryptPasswordDialog = false
+                isPasswordError = false
+                password = ""
+            },
+            icon = { Icon(Icons.Default.Save, stringResource(R.string.password)) },
+            title = { Text(stringResource(R.string.export)) },
+            text = {
+                Column {
+                    PasswordField(password, isPasswordError) {
+                        password = it
+                        isPasswordError = false
+                    }
+
+                    Text(
+                        "${password.length}/6",
+                        Modifier.padding(8.dp),
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = if (password.length < 6) MaterialTheme.colorScheme.onSurfaceVariant else MaterialTheme.colorScheme.primary
+                    )
+                }
+            },
+            confirmButton = {
+                TextButton({
+                    val formattedPassword = password.trim()
+                    if (formattedPassword.isNotBlank()) {
+                        if (formattedPassword.length >= 6) {
+                            exportLauncher.launch("meshgram_chats.${System.currentTimeMillis()}.json")
+                            showEncryptPasswordDialog = false
+                            isPasswordError = false
+                        } else {
+                            isPasswordError = true
+                            Toast.makeText(context, errorStr1, Toast.LENGTH_LONG).show()
+                        }
+                    }
+                }) { Text(stringResource(R.string.confirm)) }
+            },
+            dismissButton = {
+                TextButton({
+                    showEncryptPasswordDialog = false
+                    isPasswordError = false
+                    password = ""
+                }) { Text(stringResource(R.string.cancel)) }
+            })
+    }
+
+    val errorStr2 = stringResource(R.string.try_a_different_file)
+    selectedImportUri?.let {
+        AlertDialog(
+            onDismissRequest = {
+                selectedImportUri = null
+                isPasswordError = false
+                password = ""
+            },
+            icon = { Icon(Icons.Default.FileOpen, stringResource(R.string.password)) },
+            title = { Text(stringResource(R.string.import_str)) },
+            text = {
+                PasswordField(password, isPasswordError) {
+                    password = it
+                    isPasswordError = false
+                }
+            },
+            confirmButton = {
+                TextButton({
+                    if (password.trim().isNotBlank()) {
+                        try {
+                            val fileBytes =
+                                context.contentResolver.openInputStream(selectedImportUri!!)
+                                    ?.use { it.readBytes() }
+
+                            if (fileBytes != null) {
+                                val jsonString = CryptoUtils.decryptJson(fileBytes, password)
+                                viewModel.chats.clear()
+                                viewModel.chats.addAll(jsonString.toChatsList())
+                            }
+
+                            selectedImportUri = null
+                            isPasswordError = false
+                            password = ""
+                        } catch (e: Exception) {
+                            e.printStackTrace()
+                            isPasswordError = true
+                            Toast.makeText(context, errorStr2, Toast.LENGTH_LONG).show()
+                        }
+                    }
+                }) { Text(stringResource(R.string.confirm)) }
+            },
+            dismissButton = {
+                TextButton({
+                    selectedImportUri = null
+                    isPasswordError = false
+                    password = ""
+                }) { Text(stringResource(R.string.cancel)) }
             })
     }
 }

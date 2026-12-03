@@ -73,6 +73,9 @@
     <string name="import_str">Import</string>
     <string name="save_your_chat_to_transfer_them">Save your chat to transfer them</string>
     <string name="upload_chats_using_an_import_file">Upload chats using an import file</string>
-    <string name="select_a_different_file">Select a different file</string>
+    <string name="try_a_different_file">Try a different file</string>
     <string name="search_messages">Search messages</string>
+    <string name="password">Password</string>
+    <string name="confirm">Confirm</string>
+    <string name="password_too_short">Password too short</string>
 </resources>
