@@ -1,6 +1,7 @@
 package ru.j1zwelt.meshgram.ui.components.chat
 
 import android.content.ClipData
+import android.content.Intent
 import androidx.compose.foundation.background
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Box
@@ -29,6 +30,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.ClipEntry
 import androidx.compose.ui.platform.LocalClipboard
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.TextUnit
@@ -86,6 +88,7 @@ fun MessageItem(
     val isSelected = message in selectedMessages
     var expanded by remember { mutableStateOf(false) }
     val clipboard = LocalClipboard.current
+    val context = LocalContext.current
     val scope = rememberCoroutineScope()
 
     CompositionLocalProvider(LocalRippleConfiguration provides null) {
@@ -110,6 +113,16 @@ fun MessageItem(
                     val clipEntry = ClipEntry(ClipData.newPlainText("Message", message.text))
                     scope.launch { clipboard.setClipEntry(clipEntry) }
                     expanded = false
+                })
+
+                 DropdownMenuItem({ Text(stringResource(R.string.share)) }, {
+                     val sendIntent = Intent(Intent.ACTION_SEND).apply {
+                         type = "text/plain"
+                         putExtra(Intent.EXTRA_TEXT, message.text)
+                     }
+                     val shareIntent = Intent.createChooser(sendIntent, null)
+                     context.startActivity(shareIntent)
+                     selectedMessages.clear()
                 })
 
                 DropdownMenuItem({ Text(stringResource(R.string.delete)) }, {

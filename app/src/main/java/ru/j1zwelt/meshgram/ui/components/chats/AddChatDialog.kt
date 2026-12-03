@@ -28,7 +28,7 @@ import ru.j1zwelt.meshgram.model.User
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun AddChat(
+fun AddChatDialog(
     chats: SnapshotStateList<Chat>,
     onDismiss: () -> Unit,
     onOpenChat: (chat: Chat) -> Unit

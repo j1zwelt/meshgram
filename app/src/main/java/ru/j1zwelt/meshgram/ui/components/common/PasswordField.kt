@@ -26,10 +26,10 @@ fun PasswordField(value: String, isError: Boolean, onValueChange: (String) -> Un
     var isPasswordVisible by remember { mutableStateOf(false) }
 
     TextField(
-        value = value,
-        onValueChange = onValueChange,
+        value,
+        onValueChange,
+        Modifier.fillMaxWidth(),
         isError = isError,
-        modifier = Modifier.fillMaxWidth(),
         placeholder = { Text(stringResource(id = R.string.password)) },
         singleLine = true,
         visualTransformation = if (isPasswordVisible) VisualTransformation.None else PasswordVisualTransformation(),

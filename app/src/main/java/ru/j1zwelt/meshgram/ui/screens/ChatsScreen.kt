@@ -41,7 +41,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import ru.j1zwelt.meshgram.R
 import ru.j1zwelt.meshgram.model.Chat
-import ru.j1zwelt.meshgram.ui.components.chats.AddChat
+import ru.j1zwelt.meshgram.ui.components.chats.AddChatDialog
 import ru.j1zwelt.meshgram.ui.components.chats.ChatItem
 import ru.j1zwelt.meshgram.view.model.MeshViewModel
 
@@ -206,7 +206,7 @@ fun ChatsScreen(viewModel: MeshViewModel, snackbarState: SnackbarHostState) {
             })
     }
 
-    if (showAddChatDialog) AddChat(viewModel.chats, {
+    if (showAddChatDialog) AddChatDialog(viewModel.chats, {
         showAddChatDialog = false
     }, {
         focusManager.clearFocus()

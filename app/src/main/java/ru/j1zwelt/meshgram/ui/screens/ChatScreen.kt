@@ -1,25 +1,22 @@
 package ru.j1zwelt.meshgram.ui.screens
 
 import android.content.ClipData
+import android.content.Intent
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.automirrored.filled.Send
@@ -30,6 +27,7 @@ import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.DeleteForever
 import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material.icons.filled.Search
+import androidx.compose.material.icons.filled.Share
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
@@ -37,7 +35,6 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -56,15 +53,14 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.platform.ClipEntry
 import androidx.compose.ui.platform.LocalClipboard
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.PlatformTextStyle
-import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.launch
 import ru.j1zwelt.meshgram.R
 import ru.j1zwelt.meshgram.data.Storage
@@ -125,12 +121,23 @@ fun ChatScreen(viewModel: MeshViewModel, chat: Chat) {
                         val clipEntry = ClipEntry(ClipData.newPlainText("Messages", copyText))
                         scope.launch { clipboard.setClipEntry(clipEntry) }
                         viewModel.selectedMessages.clear()
-                    }) {
-                        Icon(Icons.Default.ContentCopy, stringResource(R.string.copy))
-                    }
+                    }) { Icon(Icons.Default.ContentCopy, stringResource(R.string.copy)) }
+
+                    IconButton({
+                        val shareText = viewModel.selectedMessages.joinToString("\n") { it.text }
+                        val sendIntent = Intent(Intent.ACTION_SEND).apply {
+                            type = "text/plain"
+                            putExtra(Intent.EXTRA_TEXT, shareText)
+                        }
+                        val shareIntent = Intent.createChooser(sendIntent, null)
+                        context.startActivity(shareIntent)
+                        viewModel.selectedMessages.clear()
+                    }) { Icon(Icons.Default.Share, stringResource(R.string.share)) }
 
                     IconButton({ showDeleteMessagesDialog = true }) {
-                        Icon(Icons.Default.Delete, stringResource(R.string.delete))
+                        Icon(
+                            Icons.Default.Delete, stringResource(R.string.delete)
+                        )
                     }
                 })
             }
@@ -138,9 +145,9 @@ fun ChatScreen(viewModel: MeshViewModel, chat: Chat) {
             searchExpanded -> {
                 TopAppBar({
                     TextField(
-                        value = query,
-                        onValueChange = { query = it },
-                        modifier = Modifier
+                        query,
+                        { query = it },
+                        Modifier
                             .fillMaxWidth()
                             .focusRequester(focusRequester),
                         placeholder = { Text(stringResource(R.string.search_messages)) },
