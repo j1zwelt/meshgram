@@ -6,16 +6,20 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.automirrored.filled.Send
@@ -25,6 +29,7 @@ import androidx.compose.material.icons.filled.ContentCopy
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.DeleteForever
 import androidx.compose.material.icons.filled.MoreVert
+import androidx.compose.material.icons.filled.Search
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
@@ -32,9 +37,12 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
+import androidx.compose.material3.TextField
+import androidx.compose.material3.TextFieldDefaults
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -45,11 +53,16 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.platform.ClipEntry
 import androidx.compose.ui.platform.LocalClipboard
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.PlatformTextStyle
+import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import kotlinx.coroutines.launch
@@ -70,11 +83,25 @@ fun ChatScreen(viewModel: MeshViewModel, chat: Chat) {
     val clipboard = LocalClipboard.current
     val scope = rememberCoroutineScope()
 
-    var expanded by remember { mutableStateOf(false) }
+    var selectExpanded by remember { mutableStateOf(false) }
+    var searchExpanded by remember { mutableStateOf(false) }
     var showClearHistoryDialog by remember { mutableStateOf(false) }
     var showDeleteChatDialog by remember { mutableStateOf(false) }
     var messageToDelete by remember { mutableStateOf<Message?>(null) }
     var showDeleteMessagesDialog by remember { mutableStateOf(false) }
+
+    var query by remember { mutableStateOf("") }
+    val focusRequester = remember { FocusRequester() }
+    val displayedMessages = remember(chat.messages.size, searchExpanded, query) {
+        if (searchExpanded && query.isNotBlank()) chat.messages.filter {
+            it.text.contains(query, true)
+        }
+        else chat.messages
+    }
+
+    LaunchedEffect(searchExpanded) {
+        if (searchExpanded) focusRequester.requestFocus()
+    }
 
     val listState = rememberLazyListState(
         if (chat.messages.isNotEmpty()) chat.messages.lastIndex else 0
@@ -86,63 +113,101 @@ fun ChatScreen(viewModel: MeshViewModel, chat: Chat) {
     }
 
     Scaffold(topBar = {
-        if (viewModel.selectedMessages.isEmpty()) {
-            TopAppBar({ Text(chat.user.name ?: "@${chat.user.userName}") }, navigationIcon = {
-                IconButton({ viewModel.closeChat() }) {
-                    Icon(
-                        Icons.AutoMirrored.Filled.ArrowBack, stringResource(R.string.back_to_chats)
+        when {
+            viewModel.selectedMessages.isNotEmpty() -> {
+                TopAppBar({ Text(viewModel.selectedMessages.size.toString()) }, navigationIcon = {
+                    IconButton({ viewModel.selectedMessages.clear() }) {
+                        Icon(Icons.Default.Close, stringResource(R.string.cancel))
+                    }
+                }, actions = {
+                    IconButton({
+                        val copyText = viewModel.selectedMessages.joinToString("\n") { it.text }
+                        val clipEntry = ClipEntry(ClipData.newPlainText("Messages", copyText))
+                        scope.launch { clipboard.setClipEntry(clipEntry) }
+                        viewModel.selectedMessages.clear()
+                    }) {
+                        Icon(Icons.Default.ContentCopy, stringResource(R.string.copy))
+                    }
+
+                    IconButton({ showDeleteMessagesDialog = true }) {
+                        Icon(Icons.Default.Delete, stringResource(R.string.delete))
+                    }
+                })
+            }
+
+            searchExpanded -> {
+                TopAppBar({
+                    TextField(
+                        value = query,
+                        onValueChange = { query = it },
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .focusRequester(focusRequester),
+                        placeholder = { Text(stringResource(R.string.search_messages)) },
+                        singleLine = true,
+                        colors = TextFieldDefaults.colors(
+                            focusedContainerColor = Color.Transparent,
+                            unfocusedContainerColor = Color.Transparent,
+                            focusedIndicatorColor = Color.Transparent,
+                            unfocusedIndicatorColor = Color.Transparent
+                        )
                     )
-                }
-            }, actions = {
-                IconButton({ expanded = !expanded }) {
-                    Icon(Icons.Default.MoreVert, stringResource(R.string.more))
-                }
+                }, navigationIcon = {
+                    IconButton({
+                        searchExpanded = false
+                        query = ""
+                    }) {
+                        Icon(Icons.AutoMirrored.Filled.ArrowBack, stringResource(R.string.cancel))
+                    }
+                })
+            }
 
-                DropdownMenu(expanded, { expanded = false }) {
-                    DropdownMenuItem({
-                        Text(stringResource(if (chat.isMute) R.string.unmute else R.string.mute))
-                    }, {
-                        chat.isMute = !chat.isMute
-                        expanded = false
-                    })
+            else -> {
+                TopAppBar({ Text(chat.user.name ?: "@${chat.user.userName}") }, navigationIcon = {
+                    IconButton({ viewModel.closeChat() }) {
+                        Icon(
+                            Icons.AutoMirrored.Filled.ArrowBack,
+                            stringResource(R.string.back_to_chats)
+                        )
+                    }
+                }, actions = {
+                    if (viewModel.chats.isNotEmpty()) {
+                        IconButton({ searchExpanded = true }) {
+                            Icon(Icons.Default.Search, stringResource(R.string.search_messages))
+                        }
+                    }
 
-                    DropdownMenuItem({
-                        Text(stringResource(if (chat.isPinned) R.string.unpin_chat else R.string.pin_chat))
-                    }, {
-                        chat.isPinned = !chat.isPinned
-                        expanded = false
-                    })
+                    IconButton({ selectExpanded = !selectExpanded }) {
+                        Icon(Icons.Default.MoreVert, stringResource(R.string.more))
+                    }
 
-                    DropdownMenuItem({ Text(stringResource(R.string.clear_chat_history)) }, {
-                        showClearHistoryDialog = true
-                        expanded = false
-                    })
+                    DropdownMenu(selectExpanded, { selectExpanded = false }) {
+                        DropdownMenuItem({
+                            Text(stringResource(if (chat.isMute) R.string.unmute else R.string.mute))
+                        }, {
+                            chat.isMute = !chat.isMute
+                            selectExpanded = false
+                        })
 
-                    DropdownMenuItem({ Text(stringResource(R.string.delete_chat)) }, {
-                        showDeleteChatDialog = true
-                        expanded = false
-                    })
-                }
-            })
-        } else {
-            TopAppBar({ Text(viewModel.selectedMessages.size.toString()) }, navigationIcon = {
-                IconButton({ viewModel.selectedMessages.clear() }) {
-                    Icon(Icons.Default.Close, stringResource(R.string.cancel))
-                }
-            }, actions = {
-                IconButton({
-                    val copyText = viewModel.selectedMessages.joinToString("\n") { it.text }
-                    val clipEntry = ClipEntry(ClipData.newPlainText("Messages", copyText))
-                    scope.launch { clipboard.setClipEntry(clipEntry) }
-                    viewModel.selectedMessages.clear()
-                }) {
-                    Icon(Icons.Default.ContentCopy, stringResource(R.string.copy))
-                }
+                        DropdownMenuItem({
+                            Text(stringResource(if (chat.isPinned) R.string.unpin_chat else R.string.pin_chat))
+                        }, {
+                            chat.isPinned = !chat.isPinned
+                            selectExpanded = false
+                        })
 
-                IconButton({ showDeleteMessagesDialog = true }) {
-                    Icon(Icons.Default.Delete, stringResource(R.string.delete))
-                }
-            })
+                        DropdownMenuItem({ Text(stringResource(R.string.clear_chat_history)) }, {
+                            showClearHistoryDialog = true
+                            selectExpanded = false
+                        })
+
+                        DropdownMenuItem({ Text(stringResource(R.string.delete_chat)) }, {
+                            showDeleteChatDialog = true
+                            selectExpanded = false
+                        })
+                    }
+                })
+            }
         }
     }) { innerPadding ->
         Column(
@@ -161,7 +226,7 @@ fun ChatScreen(viewModel: MeshViewModel, chat: Chat) {
                     val textSize = preferencesStorage.getTextSize()
                     val cardCorners = preferencesStorage.getCardCorners()
                     val textIndentation = preferencesStorage.getTextIndentation()
-                    items(chat.messages.asReversed()) {
+                    items(displayedMessages.asReversed()) {
                         MessageItem(
                             it,
                             viewModel.selectedMessages,
@@ -311,7 +376,19 @@ fun ChatScreen(viewModel: MeshViewModel, chat: Chat) {
     }
 
     BackHandler {
-        if (viewModel.selectedMessages.isEmpty()) viewModel.closeChat()
-        else viewModel.selectedMessages.clear()
+        when {
+            viewModel.selectedMessages.isNotEmpty() -> {
+                viewModel.selectedMessages.clear()
+            }
+
+            searchExpanded -> {
+                searchExpanded = false
+                query = ""
+            }
+
+            else -> {
+                viewModel.closeChat()
+            }
+        }
     }
 }
