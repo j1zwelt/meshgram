@@ -71,6 +71,7 @@ fun SimpleMessageItem(
             Column(
                 Modifier
                     .padding(textIndentation)
+                    .width(IntrinsicSize.Max)
                     .align(Alignment.End),
                 horizontalAlignment = if (message.isFromMe) Alignment.End else Alignment.Start
             ) {
@@ -103,8 +104,6 @@ fun MessageItem(
     val clipboard = LocalClipboard.current
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
-
-    message.replyTo?.let { }
 
     SimpleMessageItem(
         message,
@@ -156,9 +155,10 @@ fun MessageItem(
         },
         {
             message.replyTo?.let { reply ->
-                Card(shape = RoundedCornerShape(8.dp)) {
+                Card(Modifier.fillMaxWidth(), shape = RoundedCornerShape(8.dp)) {
                     Row(
                         Modifier
+                            .fillMaxWidth()
                             .clickable(onClick = onQuoteClick)
                             .background(MaterialTheme.colorScheme.primary.copy(0.15f))
                             .height(IntrinsicSize.Min)

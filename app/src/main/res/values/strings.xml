@@ -81,4 +81,9 @@
     <string name="share">Share</string>
     <string name="reply">Reply</string>
     <string name="reply_to_on">Reply to %1$s on</string>
+    <string name="mesh_network">Mesh network</string>
+    <string name="stop">Stop</string>
+    <string name="stop_receiving_and_sending_messages">Stop receiving and sending messages</string>
+    <string name="restart">Restart</string>
+    <string name="reboot_mesh_service">Reboot mesh service</string>
 </resources>

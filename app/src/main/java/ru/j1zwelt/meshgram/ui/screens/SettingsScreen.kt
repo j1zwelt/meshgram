@@ -20,8 +20,10 @@ import androidx.compose.material.icons.filled.DeleteSweep
 import androidx.compose.material.icons.filled.FileOpen
 import androidx.compose.material.icons.filled.FormatSize
 import androidx.compose.material.icons.filled.Language
+import androidx.compose.material.icons.filled.RestartAlt
 import androidx.compose.material.icons.filled.RoundedCorner
 import androidx.compose.material.icons.filled.Save
+import androidx.compose.material.icons.filled.Stop
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -58,6 +60,8 @@ import ru.j1zwelt.meshgram.ui.components.settings.SettingsTitle
 import ru.j1zwelt.meshgram.ui.components.settings.SliderSettingItem
 import ru.j1zwelt.meshgram.ui.components.settings.SwitchSettingItem
 import ru.j1zwelt.meshgram.view.model.MeshViewModel
+import ru.j1zwelt.meshgram.view.model.MeshViewModel.Companion.restartMeshService
+import ru.j1zwelt.meshgram.view.model.MeshViewModel.Companion.stopMeshService
 
 @Composable
 fun SettingsScreen(viewModel: MeshViewModel) {
@@ -77,12 +81,8 @@ fun SettingsScreen(viewModel: MeshViewModel) {
 
     val previewMessages = listOf(
         Message(
-            stringResource(R.string.ble_is_a_great_thing),
-            null,
-            false,
-            User("Sam", "@sam_boy")
-        ),
-        Message(stringResource(R.string.yeah_i_agree), null, true, User("Artur", "@j1zwelt"))
+            stringResource(R.string.ble_is_a_great_thing), null, false, User("Sam", "@sam_boy")
+        ), Message(stringResource(R.string.yeah_i_agree), null, true, User("Artur", "@j1zwelt"))
     )
 
     var password by remember { mutableStateOf("") }
@@ -116,7 +116,6 @@ fun SettingsScreen(viewModel: MeshViewModel) {
                 .padding(innerPadding)
         ) {
             item { SettingsTitle(stringResource(R.string.chats)) }
-
             item {
                 SliderSettingItem(
                     stringResource(R.string.message_text_size),
@@ -165,7 +164,6 @@ fun SettingsScreen(viewModel: MeshViewModel) {
             }
 
             item { SettingsTitle(stringResource(R.string.data)) }
-
             item {
                 ActionSettingItem(
                     stringResource(R.string.clear_entire_chat_history),
@@ -195,8 +193,22 @@ fun SettingsScreen(viewModel: MeshViewModel) {
                 ) { importLauncher.launch(arrayOf("application/json")) }
             }
 
-            item { SettingsTitle(stringResource(R.string.appearance)) }
+            item { SettingsTitle(stringResource(R.string.mesh_network)) }
+            item {
+                ActionSettingItem(
+                    stringResource(R.string.stop),
+                    stringResource(R.string.stop_receiving_and_sending_messages),
+                    Icons.Default.Stop
+                ) { context.stopMeshService() }
 
+                ActionSettingItem(
+                    stringResource(R.string.restart),
+                    stringResource(R.string.reboot_mesh_service),
+                    Icons.Default.RestartAlt
+                ) { context.restartMeshService() }
+            }
+
+            item { SettingsTitle(stringResource(R.string.appearance)) }
             item {
                 val languages = listOf(
                     stringResource(R.string.system), "English", "Русский"
@@ -223,7 +235,6 @@ fun SettingsScreen(viewModel: MeshViewModel) {
             }
 
             item { SettingsTitle(stringResource(R.string.about)) }
-
             item {
                 val uriHandler = LocalUriHandler.current
                 val githubUrl = "https://github.com/j1zwelt/meshgram"
@@ -295,10 +306,10 @@ fun SettingsScreen(viewModel: MeshViewModel) {
     if (showEncryptPasswordDialog) {
         AlertDialog(
             onDismissRequest = {
-                showEncryptPasswordDialog = false
-                isPasswordError = false
-                password = ""
-            },
+            showEncryptPasswordDialog = false
+            isPasswordError = false
+            password = ""
+        },
             icon = { Icon(Icons.Default.Save, stringResource(R.string.password)) },
             title = { Text(stringResource(R.string.export)) },
             text = {
@@ -344,10 +355,10 @@ fun SettingsScreen(viewModel: MeshViewModel) {
     selectedImportUri?.let {
         AlertDialog(
             onDismissRequest = {
-                selectedImportUri = null
-                isPasswordError = false
-                password = ""
-            },
+            selectedImportUri = null
+            isPasswordError = false
+            password = ""
+        },
             icon = { Icon(Icons.Default.FileOpen, stringResource(R.string.password)) },
             title = { Text(stringResource(R.string.import_str)) },
             text = {

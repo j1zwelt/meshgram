@@ -1,7 +1,6 @@
 package ru.j1zwelt.meshgram.ui
 
 import android.Manifest
-import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.net.Uri
@@ -42,12 +41,12 @@ import androidx.compose.ui.res.stringResource
 import androidx.core.content.ContextCompat
 import kotlinx.coroutines.launch
 import ru.j1zwelt.meshgram.R
-import ru.j1zwelt.meshgram.mesh.MeshService
 import ru.j1zwelt.meshgram.ui.screens.ChatScreen
 import ru.j1zwelt.meshgram.ui.screens.ChatsScreen
 import ru.j1zwelt.meshgram.ui.screens.ProfileScreen
 import ru.j1zwelt.meshgram.ui.screens.SettingsScreen
 import ru.j1zwelt.meshgram.view.model.MeshViewModel
+import ru.j1zwelt.meshgram.view.model.MeshViewModel.Companion.startMeshService
 
 @Composable
 fun MeshgramApp(viewModel: MeshViewModel) {
@@ -157,9 +156,4 @@ enum class AppDestinations(
         R.string.settings, Icons.Default.Settings
     ),
     PROFILE(R.string.profile, Icons.Default.Person)
-}
-
-private fun Context.startMeshService() {
-    val intent = Intent(this, MeshService::class.java)
-    ContextCompat.startForegroundService(this, intent)
 }

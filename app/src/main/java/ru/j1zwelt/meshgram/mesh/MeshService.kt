@@ -26,7 +26,14 @@ class MeshService : android.app.Service() {
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
         Log.d("MeshService", "onStartCommand()")
-        createNotificationChannel()
+        val channel = NotificationChannel(
+            CHANNEL_ID,
+            getString(R.string.app_name),
+            NotificationManager.IMPORTANCE_LOW
+        )
+
+        val manager = getSystemService(NotificationManager::class.java)
+        manager.createNotificationChannel(channel)
 
         val notification = NotificationCompat.Builder(this, CHANNEL_ID)
             .setContentTitle(getString(R.string.app_name))
@@ -36,6 +43,18 @@ class MeshService : android.app.Service() {
             .build()
 
         startForeground(NOTIFICATION_ID, notification)
+
+        if (intent?.action == ACTION_RESTART) {
+            meshManager.apply {
+                stopScan()
+                stopAdvertising()
+                clearGattServers()
+
+                startScan()
+                startAdvertising()
+                startGattServer()
+            }
+        }
 
         return START_NOT_STICKY
     }
@@ -52,17 +71,8 @@ class MeshService : android.app.Service() {
 
     override fun onBind(intent: Intent?): IBinder? = null
 
-    private fun createNotificationChannel() {
-        val channel = NotificationChannel(
-            CHANNEL_ID,
-            getString(R.string.app_name),
-            NotificationManager.IMPORTANCE_LOW
-        )
-        val manager = getSystemService(NotificationManager::class.java)
-        manager.createNotificationChannel(channel)
-    }
-
     companion object {
+        const val ACTION_RESTART = "ru.j1zwelt.meshgram.ACTION_RESTART"
         const val CHANNEL_ID = "MESH_CHANNEL_ID"
         const val NOTIFICATION_ID = 1001
     }
