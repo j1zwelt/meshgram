@@ -111,9 +111,9 @@ fun ChatsScreen(viewModel: MeshViewModel, snackbarState: SnackbarHostState) {
         LazyColumn(Modifier.padding(innerPadding)) {
             item {
                 OutlinedTextField(
-                    value = query,
-                    onValueChange = { query = it },
-                    modifier = Modifier
+                    query,
+                    { query = it },
+                    Modifier
                         .fillMaxWidth()
                         .padding(start = 16.dp, end = 16.dp, bottom = 8.dp),
                     placeholder = { Text(stringResource(R.string.search_chats)) },
@@ -158,7 +158,7 @@ fun ChatsScreen(viewModel: MeshViewModel, snackbarState: SnackbarHostState) {
 
     if (showMuteChatsDialog) {
         AlertDialog(
-            onDismissRequest = { showMuteChatsDialog = false },
+            { showMuteChatsDialog = false },
             icon = { Icon(Icons.AutoMirrored.Filled.VolumeOff, stringResource(R.string.mute)) },
             title = { Text(stringResource(R.string.mute_selected_chats)) },
             text = { Text(stringResource(R.string.you_will_not_receive_notifications_from_the_selected_chats)) },
@@ -180,7 +180,7 @@ fun ChatsScreen(viewModel: MeshViewModel, snackbarState: SnackbarHostState) {
 
     if (showDeleteChatsDialog) {
         AlertDialog(
-            onDismissRequest = { showDeleteChatsDialog = false },
+            { showDeleteChatsDialog = false },
             icon = { Icon(Icons.Default.DeleteForever, stringResource(R.string.delete)) },
             title = { Text(stringResource(R.string.delete_selected_chats)) },
             text = { Text(stringResource(R.string.the_selected_chats_will_be_permanently_deleted)) },

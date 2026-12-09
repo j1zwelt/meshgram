@@ -111,7 +111,7 @@ fun SettingsScreen(viewModel: MeshViewModel) {
             TopAppBar({ Text(stringResource(R.string.settings)) })
         }) { innerPadding ->
         LazyColumn(
-            modifier = Modifier
+            Modifier
                 .fillMaxSize()
                 .padding(innerPadding)
         ) {
@@ -257,7 +257,7 @@ fun SettingsScreen(viewModel: MeshViewModel) {
 
     if (showClearHistoryDialog) {
         AlertDialog(
-            onDismissRequest = { showClearHistoryDialog = false },
+            { showClearHistoryDialog = false },
             icon = { Icon(Icons.Default.ClearAll, stringResource(R.string.clear)) },
             title = { Text(stringResource(R.string.clear_entire_chat_history)) },
             text = { Text(stringResource(R.string.delete_messages_from_all_chats)) },
@@ -281,7 +281,7 @@ fun SettingsScreen(viewModel: MeshViewModel) {
 
     if (showDeleteChatsDialog) {
         AlertDialog(
-            onDismissRequest = { showDeleteChatsDialog = false },
+            { showDeleteChatsDialog = false },
             icon = { Icon(Icons.Default.DeleteForever, stringResource(R.string.delete)) },
             title = { Text(stringResource(R.string.delete_all_chats)) },
             text = { Text(stringResource(R.string.delete_all_messages_and_chats_on_the_device)) },
@@ -305,7 +305,7 @@ fun SettingsScreen(viewModel: MeshViewModel) {
     val errorStr1 = stringResource(R.string.password_too_short)
     if (showEncryptPasswordDialog) {
         AlertDialog(
-            onDismissRequest = {
+            {
             showEncryptPasswordDialog = false
             isPasswordError = false
             password = ""
@@ -354,7 +354,7 @@ fun SettingsScreen(viewModel: MeshViewModel) {
     val errorStr2 = stringResource(R.string.try_a_different_file)
     selectedImportUri?.let {
         AlertDialog(
-            onDismissRequest = {
+            {
             selectedImportUri = null
             isPasswordError = false
             password = ""

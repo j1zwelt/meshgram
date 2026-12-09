@@ -112,18 +112,14 @@ fun MessageItem(
         textIndentation,
         Modifier
             .background(if (isSelected) MaterialTheme.colorScheme.surfaceContainerHighest else Color.Transparent)
-            .combinedClickable(
-                interactionSource = remember { MutableInteractionSource() },
-                indication = null,
-                onClick = {
-                    if (selectedMessages.isNotEmpty()) {
-                        if (!isSelected) selectedMessages.add(message)
-                        else selectedMessages.remove(message)
-                    } else expanded = true
-                },
-                onLongClick = {
+            .combinedClickable(remember { MutableInteractionSource() }, null, onClick = {
+                if (selectedMessages.isNotEmpty()) {
                     if (!isSelected) selectedMessages.add(message)
-                }),
+                    else selectedMessages.remove(message)
+                } else expanded = true
+            }, onLongClick = {
+                if (!isSelected) selectedMessages.add(message)
+            }),
         {
             DropdownMenu(expanded, { expanded = false }) {
                 DropdownMenuItem({ Text(stringResource(R.string.reply)) }, {
@@ -155,7 +151,7 @@ fun MessageItem(
         },
         {
             message.replyTo?.let { reply ->
-                Card(Modifier.fillMaxWidth(), shape = RoundedCornerShape(8.dp)) {
+                Card(Modifier.fillMaxWidth(), RoundedCornerShape(8.dp)) {
                     Row(
                         Modifier
                             .fillMaxWidth()

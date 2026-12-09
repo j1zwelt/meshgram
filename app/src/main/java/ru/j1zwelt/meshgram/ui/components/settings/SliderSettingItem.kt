@@ -52,7 +52,7 @@ fun SliderSettingItem(
                     Text(
                         "${value.roundToInt()}",
                         Modifier.padding(16.dp),
-                        color = MaterialTheme.colorScheme.primary
+                        MaterialTheme.colorScheme.primary
                     )
                 }
             }

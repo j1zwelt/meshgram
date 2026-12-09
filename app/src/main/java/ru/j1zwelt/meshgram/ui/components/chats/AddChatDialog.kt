@@ -29,9 +29,7 @@ import ru.j1zwelt.meshgram.model.User
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun AddChatDialog(
-    chats: SnapshotStateList<Chat>,
-    onDismiss: () -> Unit,
-    onOpenChat: (chat: Chat) -> Unit
+    chats: SnapshotStateList<Chat>, onDismiss: () -> Unit, onOpenChat: (chat: Chat) -> Unit
 ) {
     val context = LocalContext.current
     val storage = Storage(context)
@@ -41,15 +39,13 @@ fun AddChatDialog(
     var userName by remember { mutableStateOf("") }
     var isError by remember { mutableStateOf(false) }
 
-    ModalBottomSheet(
-        onDismissRequest = onDismiss, containerColor = MaterialTheme.colorScheme.surface
-    ) {
+    ModalBottomSheet(onDismiss, containerColor = MaterialTheme.colorScheme.surface) {
         Column(
             Modifier
                 .fillMaxWidth()
                 .padding(32.dp, 16.dp),
-            horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.spacedBy(16.dp)
+            Arrangement.spacedBy(16.dp),
+            Alignment.CenterHorizontally
         ) {
             Text(
                 stringResource(R.string.create_new_chat),
@@ -58,7 +54,8 @@ fun AddChatDialog(
 
             OutlinedTextField(
                 userName,
-                onValueChange = { userName = it },
+                { userName = it },
+                Modifier.fillMaxWidth(),
                 isError = isError,
                 label = { Text(stringResource(R.string.username)) },
                 leadingIcon = {
@@ -68,7 +65,6 @@ fun AddChatDialog(
                         color = MaterialTheme.colorScheme.primary
                     )
                 },
-                modifier = Modifier.fillMaxWidth(),
                 singleLine = true
             )
 
@@ -84,7 +80,7 @@ fun AddChatDialog(
                         onDismiss()
                         if (preferencesStorage.getIsAutoOpening()) onOpenChat(chat)
                     } else isError = true
-                }, Modifier.fillMaxWidth(), enabled = userName.isNotEmpty()
+                }, Modifier.fillMaxWidth(), userName.isNotEmpty()
             ) {
                 Text(stringResource(R.string.create))
             }

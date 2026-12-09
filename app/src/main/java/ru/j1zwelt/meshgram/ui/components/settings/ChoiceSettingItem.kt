@@ -64,9 +64,13 @@ fun ChoiceSettingItem(
     }
 
     if (showDialog) {
-        AlertDialog(onDismissRequest = { showDialog = false }, title = { Text(title) }, text = {
+        AlertDialog({ showDialog = false }, {
+            TextButton({ showDialog = false }) {
+                Text(stringResource(R.string.cancel))
+            }
+        }, title = { Text(title) }, text = {
             Column {
-                options.forEachIndexed  { index, option  ->
+                options.forEachIndexed { index, option ->
                     Row(
                         Modifier
                             .fillMaxWidth()
@@ -81,10 +85,6 @@ fun ChoiceSettingItem(
                         Text(option)
                     }
                 }
-            }
-        }, confirmButton = {
-            TextButton({ showDialog = false }) {
-                Text(stringResource(R.string.cancel))
             }
         })
     }

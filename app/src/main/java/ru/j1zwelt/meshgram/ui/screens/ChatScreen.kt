@@ -254,7 +254,7 @@ fun ChatScreen(viewModel: MeshViewModel, chat: Chat) {
                             tween(250),
                         )
 
-                        Box(modifier = Modifier.background(bgColor)) {
+                        Box(Modifier.background(bgColor)) {
                             MessageItem(
                                 it,
                                 viewModel.selectedMessages,
@@ -372,7 +372,7 @@ fun ChatScreen(viewModel: MeshViewModel, chat: Chat) {
 
     if (showClearHistoryDialog) {
         AlertDialog(
-            onDismissRequest = { showClearHistoryDialog = false },
+            { showClearHistoryDialog = false },
             icon = { Icon(Icons.Default.ClearAll, stringResource(R.string.clear)) },
             title = { Text(stringResource(R.string.clear_the_chat_history)) },
             text = { Text(stringResource(R.string.all_chat_history_will_be_cleared)) },
@@ -396,7 +396,7 @@ fun ChatScreen(viewModel: MeshViewModel, chat: Chat) {
 
     if (showDeleteChatDialog) {
         AlertDialog(
-            onDismissRequest = { showDeleteChatDialog = false },
+            { showDeleteChatDialog = false },
             icon = { Icon(Icons.Default.DeleteForever, stringResource(R.string.delete)) },
             title = { Text(stringResource(R.string.delete_this_chat)) },
             text = { Text(stringResource(R.string.all_chat_history_will_be_cleared)) },
@@ -420,7 +420,7 @@ fun ChatScreen(viewModel: MeshViewModel, chat: Chat) {
 
     messageToDelete?.let { message ->
         AlertDialog(
-            onDismissRequest = { messageToDelete = null },
+            { messageToDelete = null },
             icon = { Icon(Icons.Default.DeleteForever, stringResource(R.string.delete)) },
             title = { Text(stringResource(R.string.delete_the_selected_message)) },
             text = { Text(stringResource(R.string.are_you_sure_you_want_to_delete_this_message)) },
@@ -443,7 +443,7 @@ fun ChatScreen(viewModel: MeshViewModel, chat: Chat) {
 
     if (showDeleteMessagesDialog) {
         AlertDialog(
-            onDismissRequest = { showDeleteMessagesDialog = false },
+            { showDeleteMessagesDialog = false },
             icon = { Icon(Icons.Default.DeleteForever, stringResource(R.string.delete)) },
             title = { Text(stringResource(R.string.delete_selected_messages)) },
             text = { Text(stringResource(R.string.the_selected_messages_will_be_permanently_deleted)) },

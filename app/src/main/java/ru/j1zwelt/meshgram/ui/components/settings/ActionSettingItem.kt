@@ -24,7 +24,7 @@ fun ActionSettingItem(
         Row(
             Modifier
                 .fillMaxWidth()
-                .clickable(enabled = enabled, onClick = onClick)
+                .clickable(enabled, onClick = onClick)
                 .alpha(if (enabled) 1f else 0.5f), verticalAlignment = Alignment.CenterVertically
         ) {
             Icon(icon, title, Modifier.padding(16.dp))

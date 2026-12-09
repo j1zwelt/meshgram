@@ -104,32 +104,22 @@ fun MeshgramApp(viewModel: MeshViewModel) {
         navigationSuiteItems = {
             AppDestinations.entries.forEach {
                 item(
-                    icon = {
+                    it == currentDestination,
+                    { currentDestination = it },
+                    {
                         Icon(
                             it.icon, stringResource(it.labelRes)
                         )
                     },
-                    label = { Text(stringResource(it.labelRes)) },
-                    selected = it == currentDestination,
-                    onClick = { currentDestination = it })
+                    label = { Text(stringResource(it.labelRes)) }
+                )
             }
         }) {
         when (currentDestination) {
-            AppDestinations.CHATS -> {
-                ChatsScreen(viewModel, snackbarState)
-            }
-
-            AppDestinations.PEERS -> {
-                PeersScreen(viewModel)
-            }
-
-            AppDestinations.SETTINGS -> {
-                SettingsScreen(viewModel)
-            }
-
-            AppDestinations.PROFILE -> {
-                ProfileScreen()
-            }
+            AppDestinations.CHATS -> ChatsScreen(viewModel, snackbarState)
+            AppDestinations.PEERS -> PeersScreen(viewModel)
+            AppDestinations.SETTINGS -> SettingsScreen(viewModel)
+            AppDestinations.PROFILE -> ProfileScreen()
         }
     }
 
@@ -147,11 +137,7 @@ fun MeshgramApp(viewModel: MeshViewModel) {
                     fadeOut(tween(300)) + slideOutHorizontally(tween(300)) { it })
             }.using(SizeTransform(false) { _, _ -> SnapSpec() })
         },
-    ) {
-        if (it != null) {
-            ChatScreen(viewModel, it)
-        }
-    }
+    ) { if (it != null) ChatScreen(viewModel, it) }
 }
 
 enum class AppDestinations(

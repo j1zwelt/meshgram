@@ -10,6 +10,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.dp
 
 @Composable
 fun UserImage(userName: String, size: Dp) {
@@ -19,10 +20,14 @@ fun UserImage(userName: String, size: Dp) {
             .background(MaterialTheme.colorScheme.primaryContainer, CircleShape),
         Alignment.Center
     ) {
+        val coefficient = size.value / 48
+        val baseStyle = MaterialTheme.typography.titleMedium
+
         Text(
             userName.take(1).uppercase(),
-            style = MaterialTheme.typography.titleMedium,
-            color = MaterialTheme.colorScheme.onPrimaryContainer
+            style = baseStyle.copy(
+                fontSize = baseStyle.fontSize * coefficient
+            )
         )
     }
 }

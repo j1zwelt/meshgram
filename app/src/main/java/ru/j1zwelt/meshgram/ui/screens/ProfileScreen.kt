@@ -1,11 +1,16 @@
 package ru.j1zwelt.meshgram.ui.screens
 
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
@@ -19,11 +24,13 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.unit.dp
 import ru.j1zwelt.meshgram.R
 import ru.j1zwelt.meshgram.data.Storage
 import ru.j1zwelt.meshgram.model.User
 import ru.j1zwelt.meshgram.ui.components.common.UserImage
+
 
 @Composable
 fun ProfileScreen() {
@@ -39,26 +46,29 @@ fun ProfileScreen() {
     Column(
         Modifier
             .fillMaxSize()
-            .padding(48.dp, 147.dp),
-        horizontalAlignment = Alignment.CenterHorizontally
+            .imePadding()
+            .verticalScroll(rememberScrollState())
+            .padding(horizontal = 48.dp), Arrangement.Center, Alignment.CenterHorizontally
     ) {
-        UserImage(name, 96.dp)
+        UserImage(name.ifEmpty { userName }, 96.dp)
 
         Spacer(Modifier.height(16.dp))
 
         OutlinedTextField(
-            value = name,
-            onValueChange = { name = it },
+            name,
+            { name = it },
+            Modifier.fillMaxWidth(),
             label = { Text(stringResource(R.string.name)) },
-            modifier = Modifier.fillMaxWidth(),
-            singleLine = true
+            singleLine = true,
+            keyboardOptions = KeyboardOptions(imeAction = ImeAction.Next)
         )
 
         Spacer(Modifier.height(8.dp))
 
         OutlinedTextField(
-            value = userName,
-            onValueChange = { userName = it },
+            userName,
+            { userName = it },
+            Modifier.fillMaxWidth(),
             label = { Text(stringResource(R.string.username)) },
             leadingIcon = {
                 Text(
@@ -67,7 +77,6 @@ fun ProfileScreen() {
                     color = MaterialTheme.colorScheme.primary
                 )
             },
-            modifier = Modifier.fillMaxWidth(),
             singleLine = true
         )
 
@@ -81,9 +90,7 @@ fun ProfileScreen() {
                 oldUserName = userName.trim()
             },
             Modifier.fillMaxWidth(),
-            enabled = (oldName != name || oldUserName != userName) && name.isNotEmpty() && userName.isNotEmpty()
-        ) {
-            Text(stringResource(R.string.save_changes))
-        }
+            (oldName != name || oldUserName != userName) && name.isNotEmpty() && userName.isNotEmpty()
+        ) { Text(stringResource(R.string.save_changes)) }
     }
 }
