@@ -33,6 +33,7 @@ import android.util.Log
 import androidx.annotation.RequiresPermission
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateListOf
+import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.core.app.ActivityCompat
@@ -46,10 +47,11 @@ import ru.j1zwelt.meshgram.model.Chat
 import ru.j1zwelt.meshgram.model.Message
 import ru.j1zwelt.meshgram.model.Message.Companion.toMessage
 import java.util.UUID
-import java.util.concurrent.ConcurrentHashMap
 
 class MeshManager(private val context: Context) {
     val chats = mutableStateListOf<Chat>()
+    val peers = mutableStateMapOf<BluetoothDevice, Int>()
+
     var activeUserName by mutableStateOf<String?>(null)
     var isAppInFocus by mutableStateOf(false)
 
@@ -63,13 +65,14 @@ class MeshManager(private val context: Context) {
     private val bluetoothAdapter = bluetoothManager.adapter
 
     private var bleScanner: BluetoothLeScanner? = null
-    private val devices = ConcurrentHashMap<String, BluetoothDevice>()
     private val scanCallback = object : ScanCallback() {
         override fun onScanResult(callbackType: Int, result: ScanResult) {
             if (result.scanRecord?.serviceUuids?.any { it.uuid == meshUuid } != true) return
             val device = result.device ?: return
-            if (devices.putIfAbsent(device.address, device) == null) {
+
+            if (peers.putIfAbsent(device, result.rssi) == null) {
                 Log.i("MeshManager", "onScanResult(${device.address})")
+                peers.forEach { (device, i) ->  }
             }
         }
 
@@ -167,7 +170,7 @@ class MeshManager(private val context: Context) {
         val settings = ScanSettings.Builder().setScanMode(ScanSettings.SCAN_MODE_LOW_LATENCY)
             .setCallbackType(ScanSettings.CALLBACK_TYPE_FIRST_MATCH).build()
 
-        devices.clear()
+        peers.clear()
         bleScanner?.startScan(listOf(filter), settings, scanCallback)
     }
 
@@ -246,15 +249,14 @@ class MeshManager(private val context: Context) {
     }
 
     fun sendMessage(message: Message) {
-        val targets = devices.filter { message.fromUser?.userName !in message.excludeUsers }.values
+        val targets = peers.filter { message.fromUser?.userName !in message.excludeUsers }
 
         val json = Gson().toJson(message)
         val bytes = json.toByteArray(Charsets.UTF_8)
 
-        Log.i("MeshManager", "Доступные девайсы: $devices")
         Log.i("MeshManager", "Фильтрованные девайсы: $targets")
 
-        targets.forEach { device ->
+        targets.forEach { (device, _) ->
             if (ActivityCompat.checkSelfPermission(
                     context, Manifest.permission.BLUETOOTH_CONNECT
                 ) != PackageManager.PERMISSION_GRANTED

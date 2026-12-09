@@ -82,4 +82,12 @@
     <string name="share">Поделится</string>
     <string name="reply">Ответить</string>
     <string name="reply_to_on">Ответить %1$s на</string>
+    <string name="mesh_network">Меш-сеть</string>
+    <string name="stop">Стоп</string>
+    <string name="stop_receiving_and_sending_messages">Остановить прием и отправку сообщений</string>
+    <string name="restart">Перезапуск</string>
+    <string name="reboot_mesh_service">Перезагрузить меш-сервис</string>
+    <string name="peers">Пиры</string>
+    <string name="unknown_device">Неизвестное устройство</string>
+    <string name="dbm">%1$d дБм</string>
 </resources>

@@ -20,6 +20,7 @@ import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.animation.togetherWith
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.Chat
+import androidx.compose.material.icons.filled.Devices
 import androidx.compose.material.icons.filled.Person
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material3.Icon
@@ -43,6 +44,7 @@ import kotlinx.coroutines.launch
 import ru.j1zwelt.meshgram.R
 import ru.j1zwelt.meshgram.ui.screens.ChatScreen
 import ru.j1zwelt.meshgram.ui.screens.ChatsScreen
+import ru.j1zwelt.meshgram.ui.screens.PeersScreen
 import ru.j1zwelt.meshgram.ui.screens.ProfileScreen
 import ru.j1zwelt.meshgram.ui.screens.SettingsScreen
 import ru.j1zwelt.meshgram.view.model.MeshViewModel
@@ -117,6 +119,10 @@ fun MeshgramApp(viewModel: MeshViewModel) {
                 ChatsScreen(viewModel, snackbarState)
             }
 
+            AppDestinations.PEERS -> {
+                PeersScreen(viewModel)
+            }
+
             AppDestinations.SETTINGS -> {
                 SettingsScreen(viewModel)
             }
@@ -152,8 +158,10 @@ enum class AppDestinations(
     @StringRes val labelRes: Int,
     val icon: ImageVector,
 ) {
-    CHATS(R.string.chats, Icons.AutoMirrored.Filled.Chat), SETTINGS(
-        R.string.settings, Icons.Default.Settings
+    CHATS(R.string.chats, Icons.AutoMirrored.Filled.Chat), PEERS(
+        R.string.peers, Icons.Filled.Devices
     ),
-    PROFILE(R.string.profile, Icons.Default.Person)
+    SETTINGS(R.string.settings, Icons.Default.Settings), PROFILE(
+        R.string.profile, Icons.Default.Person
+    )
 }

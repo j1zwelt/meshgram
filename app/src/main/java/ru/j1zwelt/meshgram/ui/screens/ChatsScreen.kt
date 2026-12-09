@@ -55,11 +55,7 @@ fun ChatsScreen(viewModel: MeshViewModel, snackbarState: SnackbarHostState) {
     var showMuteChatsDialog by remember { mutableStateOf(false) }
 
     var query by remember { mutableStateOf("") }
-    val filteredChats by remember {
-        derivedStateOf {
-            filteringChats(query, viewModel.chats)
-        }
-    }
+    val filteredChats by remember { derivedStateOf { filteringChats(query, viewModel.chats) } }
 
     Scaffold(snackbarHost = { SnackbarHost(snackbarState) }, topBar = {
         if (viewModel.selectedChats.isEmpty()) {

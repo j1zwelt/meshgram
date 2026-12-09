@@ -86,4 +86,7 @@
     <string name="stop_receiving_and_sending_messages">Stop receiving and sending messages</string>
     <string name="restart">Restart</string>
     <string name="reboot_mesh_service">Reboot mesh service</string>
+    <string name="peers">Peers</string>
+    <string name="unknown_device">Unknown device</string>
+    <string name="dbm">%1$d dBm</string>
 </resources>
