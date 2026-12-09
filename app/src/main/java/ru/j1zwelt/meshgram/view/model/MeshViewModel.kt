@@ -29,11 +29,6 @@ class MeshViewModel(application: Application) : AndroidViewModel(application),
     val chats = meshManager.chats
     val peers = meshManager.peers
 
-    var isAppInFocus: Boolean
-        get() = meshManager.isAppInFocus
-        set(value) {
-            meshManager.isAppInFocus = value
-        }
     val currentChat: Chat?
         get() = chats.find { it.user.userName == meshManager.activeUserName }
 
@@ -70,7 +65,6 @@ class MeshViewModel(application: Application) : AndroidViewModel(application),
 
     override fun onResume(owner: LifecycleOwner) {
         super.onResume(owner)
-        isAppInFocus = true
         if (chats.isEmpty()) {
             val loadedChats = chatsStorage.loadChats()
             chats.addAll(loadedChats)
@@ -79,12 +73,7 @@ class MeshViewModel(application: Application) : AndroidViewModel(application),
 
     override fun onPause(owner: LifecycleOwner) {
         super.onPause(owner)
-        isAppInFocus = false
         chatsStorage.saveChats(chats.toList())
-        preferencesStorage.let {
-            it.putLanguage(language)
-            it.putTheme(theme)
-        }
     }
 
     override fun onCleared() {

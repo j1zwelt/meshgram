@@ -224,14 +224,20 @@ fun SettingsScreen(viewModel: MeshViewModel) {
                     Icons.Default.Language,
                     languages[viewModel.language],
                     languages
-                ) { viewModel.language = it }
+                ) {
+                    viewModel.language = it
+                    preferencesStorage.putLanguage(it)
+                }
 
                 ChoiceSettingItem(
                     stringResource(R.string.theme),
                     Icons.Default.ColorLens,
                     themes[viewModel.theme],
                     themes
-                ) { viewModel.theme = it }
+                ) {
+                    viewModel.theme = it
+                    preferencesStorage.putTheme(it)
+                }
             }
 
             item { SettingsTitle(stringResource(R.string.about)) }
