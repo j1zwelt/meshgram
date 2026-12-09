@@ -3,6 +3,7 @@ package ru.j1zwelt.meshgram.ui.screens
 import android.content.ClipData
 import android.content.Intent
 import androidx.activity.compose.BackHandler
+import androidx.compose.animation.Crossfade
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
@@ -120,41 +121,47 @@ fun ChatScreen(viewModel: MeshViewModel, chat: Chat) {
     }
 
     Scaffold(topBar = {
-        when {
-            viewModel.selectedMessages.isNotEmpty() -> {
-                TopAppBar({ Text(viewModel.selectedMessages.size.toString()) }, navigationIcon = {
-                    IconButton({ viewModel.selectedMessages.clear() }) {
-                        Icon(Icons.Default.Close, stringResource(R.string.cancel))
-                    }
-                }, actions = {
-                    IconButton({
-                        val copyText = viewModel.selectedMessages.joinToString("\n") { it.text }
-                        val clipEntry = ClipEntry(ClipData.newPlainText("Messages", copyText))
-                        scope.launch { clipboard.setClipEntry(clipEntry) }
-                        viewModel.selectedMessages.clear()
-                    }) { Icon(Icons.Default.ContentCopy, stringResource(R.string.copy)) }
-
-                    IconButton({
-                        val shareText = viewModel.selectedMessages.joinToString("\n") { it.text }
-                        val sendIntent = Intent(Intent.ACTION_SEND).apply {
-                            type = "text/plain"
-                            putExtra(Intent.EXTRA_TEXT, shareText)
-                        }
-                        val shareIntent = Intent.createChooser(sendIntent, null)
-                        context.startActivity(shareIntent)
-                        viewModel.selectedMessages.clear()
-                    }) { Icon(Icons.Default.Share, stringResource(R.string.share)) }
-
-                    IconButton({ showDeleteMessagesDialog = true }) {
-                        Icon(
-                            Icons.Default.Delete, stringResource(R.string.delete)
-                        )
-                    }
-                })
+        Crossfade(
+            when {
+                viewModel.selectedMessages.isNotEmpty() -> TopBarMode.Selection
+                searchExpanded -> TopBarMode.Search
+                else -> TopBarMode.Default
             }
+        ) { topBarMode ->
+            when (topBarMode) {
+                TopBarMode.Selection -> TopAppBar(
+                    { Text(viewModel.selectedMessages.size.toString()) },
+                    navigationIcon = {
+                        IconButton({ viewModel.selectedMessages.clear() }) {
+                            Icon(Icons.Default.Close, stringResource(R.string.cancel))
+                        }
+                    },
+                    actions = {
+                        IconButton({
+                            val copyText = viewModel.selectedMessages.joinToString("\n") { it.text }
+                            val clipEntry = ClipEntry(ClipData.newPlainText("Messages", copyText))
+                            scope.launch { clipboard.setClipEntry(clipEntry) }
+                            viewModel.selectedMessages.clear()
+                        }) { Icon(Icons.Default.ContentCopy, stringResource(R.string.copy)) }
 
-            searchExpanded -> {
-                TopAppBar({
+                        IconButton({
+                            val shareText =
+                                viewModel.selectedMessages.joinToString("\n") { it.text }
+                            val sendIntent = Intent(Intent.ACTION_SEND).apply {
+                                type = "text/plain"
+                                putExtra(Intent.EXTRA_TEXT, shareText)
+                            }
+                            val shareIntent = Intent.createChooser(sendIntent, null)
+                            context.startActivity(shareIntent)
+                            viewModel.selectedMessages.clear()
+                        }) { Icon(Icons.Default.Share, stringResource(R.string.share)) }
+
+                        IconButton({ showDeleteMessagesDialog = true }) {
+                            Icon(Icons.Default.Delete, stringResource(R.string.delete))
+                        }
+                    })
+
+                TopBarMode.Search -> TopAppBar({
                     TextField(
                         query,
                         { query = it },
@@ -175,13 +182,18 @@ fun ChatScreen(viewModel: MeshViewModel, chat: Chat) {
                         searchExpanded = false
                         query = ""
                     }) {
-                        Icon(Icons.AutoMirrored.Filled.ArrowBack, stringResource(R.string.cancel))
+                        Icon(
+                            Icons.AutoMirrored.Filled.ArrowBack, stringResource(R.string.cancel)
+                        )
                     }
                 })
-            }
 
-            else -> {
-                TopAppBar({ Text(chat.user.name ?: "@${chat.user.userName}") }, navigationIcon = {
+
+                TopBarMode.Default -> TopAppBar({
+                    Text(
+                        chat.user.name ?: "@${chat.user.userName}"
+                    )
+                }, navigationIcon = {
                     IconButton({ viewModel.closeChat() }) {
                         Icon(
                             Icons.AutoMirrored.Filled.ArrowBack,
@@ -191,7 +203,9 @@ fun ChatScreen(viewModel: MeshViewModel, chat: Chat) {
                 }, actions = {
                     if (viewModel.chats.isNotEmpty()) {
                         IconButton({ searchExpanded = true }) {
-                            Icon(Icons.Default.Search, stringResource(R.string.search_messages))
+                            Icon(
+                                Icons.Default.Search, stringResource(R.string.search_messages)
+                            )
                         }
                     }
 
@@ -481,4 +495,8 @@ fun ChatScreen(viewModel: MeshViewModel, chat: Chat) {
             }
         }
     }
+}
+
+private enum class TopBarMode {
+    Default, Selection, Search
 }

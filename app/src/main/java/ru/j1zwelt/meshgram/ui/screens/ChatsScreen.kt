@@ -1,6 +1,7 @@
 package ru.j1zwelt.meshgram.ui.screens
 
 import androidx.activity.compose.BackHandler
+import androidx.compose.animation.Crossfade
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
@@ -58,48 +59,53 @@ fun ChatsScreen(viewModel: MeshViewModel, snackbarState: SnackbarHostState) {
     val filteredChats by remember { derivedStateOf { filteringChats(query, viewModel.chats) } }
 
     Scaffold(snackbarHost = { SnackbarHost(snackbarState) }, topBar = {
-        if (viewModel.selectedChats.isEmpty()) {
-            TopAppBar({ Text(stringResource(R.string.app_name)) })
-        } else {
-            TopAppBar({ Text(viewModel.selectedChats.size.toString()) }, navigationIcon = {
-                IconButton({ viewModel.selectedChats.clear() }) {
-                    Icon(Icons.Default.Close, stringResource(R.string.cancel))
-                }
-            }, actions = {
-                val chatsIsMute = viewModel.selectedChats.any { it.isMute }
-                val chatsIsPinned = viewModel.selectedChats.any { it.isPinned }
-
-                IconButton({
-                    if (!chatsIsMute) showMuteChatsDialog = true
-                    else {
-                        viewModel.selectedChats.forEach { it.isMute = false }
-                        viewModel.selectedChats.clear()
+        Crossfade(viewModel.selectedChats.isNotEmpty()) { isSelectable ->
+            if (!isSelectable) TopAppBar({ Text(stringResource(R.string.app_name)) })
+            else {
+                TopAppBar({
+                    Text(viewModel.selectedChats.size.toString())
+                }, navigationIcon = {
+                    IconButton({ viewModel.selectedChats.clear() }) {
+                        Icon(
+                            Icons.Default.Close, stringResource(R.string.cancel)
+                        )
                     }
-                }) {
-                    Icon(
-                        if (!chatsIsMute) Icons.AutoMirrored.Filled.VolumeOff else Icons.AutoMirrored.Filled.VolumeUp,
-                        stringResource(R.string.mute)
-                    )
-                }
+                }, actions = {
+                    val chatsIsMute = viewModel.selectedChats.any { it.isMute }
+                    val chatsIsPinned = viewModel.selectedChats.any { it.isPinned }
 
-                IconButton({ showDeleteChatsDialog = true }) {
-                    Icon(Icons.Default.Delete, stringResource(R.string.delete))
-                }
+                    IconButton({
+                        if (!chatsIsMute) showMuteChatsDialog = true
+                        else {
+                            viewModel.selectedChats.forEach { it.isMute = false }
+                            viewModel.selectedChats.clear()
+                        }
+                    }) {
+                        Icon(
+                            if (!chatsIsMute) Icons.AutoMirrored.Filled.VolumeOff else Icons.AutoMirrored.Filled.VolumeUp,
+                            stringResource(R.string.mute)
+                        )
+                    }
 
-                IconButton({ expanded = !expanded }) {
-                    Icon(Icons.Default.MoreVert, stringResource(R.string.more))
-                }
+                    IconButton({ showDeleteChatsDialog = true }) {
+                        Icon(Icons.Default.Delete, stringResource(R.string.delete))
+                    }
 
-                DropdownMenu(expanded, { expanded = false }) {
-                    DropdownMenuItem({
-                        Text(stringResource(if (!chatsIsPinned) R.string.pin else R.string.unpin))
-                    }, {
-                        viewModel.selectedChats.forEach { it.isPinned = !chatsIsPinned }
-                        viewModel.selectedChats.clear()
-                        expanded = false
-                    })
-                }
-            })
+                    IconButton({ expanded = !expanded }) {
+                        Icon(Icons.Default.MoreVert, stringResource(R.string.more))
+                    }
+
+                    DropdownMenu(expanded, { expanded = false }) {
+                        DropdownMenuItem({
+                            Text(stringResource(if (!chatsIsPinned) R.string.pin else R.string.unpin))
+                        }, {
+                            viewModel.selectedChats.forEach { it.isPinned = !chatsIsPinned }
+                            viewModel.selectedChats.clear()
+                            expanded = false
+                        })
+                    }
+                })
+            }
         }
     }, floatingActionButton = {
         FloatingActionButton({
@@ -217,7 +223,7 @@ fun filteringChats(query: String, chats: List<Chat>): List<Chat> {
     val filtered = if (query.isBlank()) chats
     else {
         chats.filter { item ->
-            item.user.userName?.contains(query, true) == true || item.user.name?.contains(
+            item.user.userName.contains(query, true) || item.user.name?.contains(
                 query, true
             ) == true || item.messages.any { it.text.contains(query, true) }
         }
